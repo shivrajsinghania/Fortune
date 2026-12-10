@@ -2,13 +2,47 @@
 {% set is_bookmarked = post[16] if post|length > 16 else false %}
 {% set is_reposted = post[17] if post|length > 17 else false %}
 {% set repost_count = post[18] if post|length > 18 else 0 %}
+{% set feed_mode = post[20] if (post|length > 20 and post[20]) else 'social' %}
+{% set source_url = post[22] if (post|length > 22 and post[22]) else '' %}
+{% set embed_url = post[23] if (post|length > 23 and post[23]) else '' %}
+{% set key_takeaway = post[24] if (post|length > 24 and post[24]) else '' %}
+{% set source_label = post[25] if (post|length > 25 and post[25]) else '' %}
+{% set is_curator = (post|length > 27 and post[27]) %}
+{% set curator_handle = post[27] if is_curator else '' %}
+{% set curator_name = (post[28] if (post|length > 28 and post[28]) else curator_handle) if is_curator else '' %}
+{% set curator_emoji = (post[29] if (post|length > 29 and post[29]) else '✦') if is_curator else '' %}
 
 <div class="post-user">
   <div class="post-user-left">
-    <img src="{{ post[7] or '/static/default.png' }}" loading="lazy" class="post-avatar" alt="{{ post[6] }}" onerror="this.src='/static/default.png'">
-    <a href="/user/{{ post[6] }}" class="username-link">{{ post[6] }}</a>
+    {% if is_curator %}
+      <div class="curator-avatar-badge" aria-hidden="true">{{ curator_emoji }}</div>
+      <div class="curator-identity">
+        <div class="curator-name-row">
+          <span class="curator-display-name">{{ curator_name }}</span>
+          <span class="curator-handle-badge">@{{ curator_handle }}</span>
+        </div>
+        {% if source_label %}
+          <span class="post-source-label">{{ source_label }}</span>
+        {% endif %}
+      </div>
+    {% else %}
+      <img src="{{ post[7] or '/static/default.png' }}" loading="lazy" class="post-avatar" alt="{{ post[6] }}" onerror="this.src='/static/default.png'">
+      <a href="/user/{{ post[6] }}" class="username-link">{{ post[6] }}</a>
+    {% endif %}
   </div>
-  {% if post[1] == user_id %}
+  {% if is_curator %}
+    {% if source_label or source_url %}
+    <button
+      type="button"
+      class="post-block-source-btn"
+      data-post-id="{{ post[0] }}"
+      data-pattern="{{ source_label or source_url }}"
+      onclick="blockPostSource(this); event.stopPropagation();"
+      title="Block future posts from this source">
+      Block Source
+    </button>
+    {% endif %}
+  {% elif post[1] == user_id %}
     <a href="/profile" class="post-follow-btn view-btn">View</a>
   {% else %}
     <button
@@ -28,7 +62,26 @@
   {% endif %}
 </div>
 
-{% if media_list %}
+{% if embed_url %}
+<div class="youtube-facade"
+     data-embed-url="{{ embed_url }}"
+     onclick="activateVideoFacade(this); event.stopPropagation();"
+     role="button"
+     tabindex="0"
+     aria-label="Play video"
+     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();activateVideoFacade(this);}">
+  {% set thumb_url = media_list[0] if media_list else post[2] %}
+  {% if thumb_url %}
+    <img loading="lazy" decoding="async" src="{{ thumb_url }}" alt="{{ post[4] or 'Video thumbnail' }}" class="youtube-facade-thumb">
+  {% else %}
+    <div class="youtube-facade-placeholder"></div>
+  {% endif %}
+  <div class="youtube-facade-overlay">
+    <span class="youtube-play-btn" aria-hidden="true">▶</span>
+    <span class="youtube-play-label">Click to Play</span>
+  </div>
+</div>
+{% elif media_list %}
 <div class="image-wrapper" ondblclick="doubleTapLike({{ post[0] }}, this)" data-post-id="{{ post[0] }}">
   <div class="image-skeleton"></div>
   <div class="double-tap-heart" aria-hidden="true">
@@ -73,7 +126,23 @@
 {% endif %}
 
 {% if post[4] %}
-<p class="post-caption {% if not media_list %}text-only-caption{% endif %}">{{ post[4]|linkify_caption }}</p>
+<p class="post-caption {% if not media_list and not embed_url %}text-only-caption{% endif %}">{{ post[4]|linkify_caption }}</p>
+{% endif %}
+
+{% if key_takeaway and feed_mode == 'signal' %}
+<div class="key-takeaway-strip">
+  <div class="key-takeaway-header">
+    <span class="key-takeaway-badge">Key Takeaway</span>
+    {% if source_url %}
+    <a href="{{ source_url }}" class="original-source-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">Original Source ↗</a>
+    {% endif %}
+  </div>
+  <p class="key-takeaway-text">{{ key_takeaway }}</p>
+</div>
+{% elif source_url %}
+<div class="source-link-strip">
+  <a href="{{ source_url }}" class="original-source-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">Original Source ↗</a>
+</div>
 {% endif %}
 
 <div class="actions-row">

@@ -150,11 +150,145 @@ async function bookmarkPost(postId, button) {
 
 function handlePostCardClick(event, url) {
   if (!url) return;
-  if (event.target.closest("a, button, input, textarea, .image-wrapper")) return;
+  if (event.target.closest("a, button, input, textarea, .image-wrapper, .youtube-facade")) return;
   if (window.FortuneRouter) {
     window.FortuneRouter.navigate(event, url);
   } else {
     window.location.href = url;
+  }
+}
+
+function activateVideoFacade(facade) {
+  if (!facade || facade.dataset.activated === "1") return;
+  const rawUrl = (facade.dataset.embedUrl || "").trim();
+  if (!rawUrl || (!rawUrl.startsWith("https://") && !rawUrl.startsWith("http://"))) return;
+
+  facade.dataset.activated = "1";
+  const sep = rawUrl.includes("?") ? "&" : "?";
+  const src = rawUrl.includes("autoplay=") ? rawUrl : `${rawUrl}${sep}autoplay=1`;
+
+  const iframe = document.createElement("iframe");
+  iframe.src = src;
+  iframe.title = "Embedded video";
+  iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
+  iframe.setAttribute("allowfullscreen", "");
+  iframe.setAttribute("loading", "lazy");
+  iframe.className = "youtube-embed-iframe";
+
+  facade.innerHTML = "";
+  facade.classList.add("is-playing");
+  facade.appendChild(iframe);
+}
+
+async function blockPostSource(button) {
+  if (!button) return;
+  const pattern = (button.dataset.pattern || "").trim();
+  const postId = Number(button.dataset.postId || 0);
+  if (!pattern) return;
+
+  const ok = window.showConfirm
+    ? await window.showConfirm({
+        title: "Block Source",
+        message: `Block future posts from "${pattern}"?`,
+        confirmText: "Block Source",
+        danger: true,
+      })
+    : confirm(`Block future posts from "${pattern}"?`);
+  if (!ok) return;
+
+  button.disabled = true;
+  try {
+    await window.apiFetch("/api/sources/block", {
+      method: "POST",
+      body: JSON.stringify({ pattern, post_id: postId }),
+    });
+    const postCard = button.closest(".feed, .total-post") || document.getElementById(`post-${postId}`);
+    if (postCard) {
+      postCard.remove();
+    }
+    if (window.FortuneRouter) {
+      window.FortuneRouter.invalidateCache("/feed");
+      window.FortuneRouter.invalidateCache("/curators");
+    }
+    if (window.showToast) {
+      window.showToast(`Blocked ${pattern}`, "success", "block-source");
+    }
+  } catch (err) {
+    button.disabled = false;
+    if (window.showToast) {
+      window.showToast(err.message || "Could not block source", "error");
+    }
+  }
+}
+
+async function importStarterAndRunDrop(button, tab) {
+  if (button) {
+    button.disabled = true;
+    button.dataset.origText = button.textContent;
+    button.textContent = "Importing & Running Drop...";
+  }
+  try {
+    await window.apiFetch("/api/curators/import-starter", {
+      method: "POST",
+      body: JSON.stringify({ run_drop: true }),
+    });
+    if (window.FortuneRouter) {
+      window.FortuneRouter.invalidateCache("/feed");
+      window.FortuneRouter.invalidateCache("/curators");
+    }
+    if (window.showToast) {
+      window.showToast("Starter curators imported & first drop ready!", "success", "import-starter");
+    }
+    const targetUrl = `/feed?tab=${encodeURIComponent(tab || "signal")}`;
+    if (window.FortuneRouter) {
+      window.FortuneRouter.navigate(null, targetUrl, { force: true });
+    } else {
+      window.location.href = targetUrl;
+    }
+  } catch (err) {
+    if (button) {
+      button.disabled = false;
+      button.textContent = button.dataset.origText || "Import Starter Curators & Run First Drop";
+    }
+    if (window.showToast) {
+      window.showToast(err.message || "Failed to import starter curators", "error");
+    }
+  }
+}
+
+async function refreshFeedDrop(button, tab) {
+  if (button) {
+    button.disabled = true;
+    button.dataset.origText = button.textContent;
+    button.textContent = "Running Drop...";
+  }
+  try {
+    const data = await window.apiFetch("/api/drops/refresh", {
+      method: "POST",
+      body: JSON.stringify({ mode: tab || "signal" }),
+    });
+    if (window.FortuneRouter) {
+      window.FortuneRouter.invalidateCache("/feed");
+    }
+    const published = data && (data.published ?? data.published_count);
+    const msg = published !== undefined ? `Drop complete: ${published} published` : "Drop refreshed";
+    if (window.showToast) {
+      window.showToast(msg, "success", "refresh-drop");
+    }
+    const targetUrl = `/feed?tab=${encodeURIComponent(tab || "signal")}`;
+    if (window.FortuneRouter) {
+      window.FortuneRouter.navigate(null, targetUrl, { force: true });
+    } else {
+      window.location.href = targetUrl;
+    }
+  } catch (err) {
+    if (button) {
+      button.disabled = false;
+      button.textContent = button.dataset.origText || "↻ Refresh Drop";
+    }
+    if (window.showToast) {
+      window.showToast(err.message || "Could not refresh drop", "error");
+    }
   }
 }
 
@@ -303,14 +437,86 @@ function cleanupFeedPagination() {
   feedLoadingMore = false;
 }
 
+let sessionTimerInterval = null;
+let sessionLastTickMs = null;
+
+function getTodayStorageKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `fortune_session_seconds_${y}-${m}-${d}`;
+}
+
+function readTodaySessionSeconds() {
+  try {
+    return Math.max(0, parseInt(localStorage.getItem(getTodayStorageKey()) || "0", 10) || 0);
+  } catch (_) {
+    return 0;
+  }
+}
+
+function writeTodaySessionSeconds(seconds) {
+  try {
+    localStorage.setItem(getTodayStorageKey(), String(Math.max(0, Math.floor(seconds))));
+  } catch (_) {}
+}
+
+function formatSessionDuration(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  if (mins >= 60) {
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return `${hrs}h ${rem}m today`;
+  }
+  return `${mins}m today`;
+}
+
+function renderSessionTimer() {
+  const text = formatSessionDuration(readTodaySessionSeconds());
+  document.querySelectorAll(".js-session-time-value").forEach((el) => {
+    el.textContent = text;
+  });
+}
+
+function tickSessionTimer() {
+  if (document.hidden) {
+    sessionLastTickMs = Date.now();
+    return;
+  }
+  const now = Date.now();
+  const deltaSec = sessionLastTickMs ? Math.min(60, Math.max(1, Math.round((now - sessionLastTickMs) / 1000))) : 30;
+  sessionLastTickMs = now;
+  const next = readTodaySessionSeconds() + deltaSec;
+  writeTodaySessionSeconds(next);
+  renderSessionTimer();
+}
+
+function initSessionTimer() {
+  cleanupSessionTimer();
+  sessionLastTickMs = Date.now();
+  renderSessionTimer();
+  sessionTimerInterval = setInterval(tickSessionTimer, 30000);
+}
+
+function cleanupSessionTimer() {
+  if (sessionTimerInterval) {
+    clearInterval(sessionTimerInterval);
+    sessionTimerInterval = null;
+  }
+  sessionLastTickMs = null;
+}
+
 if (window.FortuneRouter) {
   window.FortuneRouter.registerPage("feed", {
     init() {
       initPostImages();
       initFeedPagination();
+      initSessionTimer();
     },
     cleanup() {
       cleanupFeedPagination();
+      cleanupSessionTimer();
     },
   });
 
@@ -337,3 +543,7 @@ window.sharePost = sharePost;
 window.confirmDeletePost = confirmDeletePost;
 window.loadMoreFeedPosts = loadMoreFeedPosts;
 window.handlePostCardClick = handlePostCardClick;
+window.activateVideoFacade = activateVideoFacade;
+window.blockPostSource = blockPostSource;
+window.importStarterAndRunDrop = importStarterAndRunDrop;
+window.refreshFeedDrop = refreshFeedDrop;

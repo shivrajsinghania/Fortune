@@ -5,31 +5,84 @@ from app.utils import POST_SELECT_COLS, auth_redirect, get_current_user, render_
 feed_bp = Blueprint("feed", __name__)
 
 FEED_PAGE_SIZE = 10
+FINITE_DROP_SIZE = 15
 
 
-def _normalize_tab(raw_tab: str | None) -> str:
-    return "following" if (raw_tab or "").strip().lower() == "following" else "for_you"
+def _resolve_tab(user_id: int, raw_tab: str | None) -> tuple[str, bool]:
+    """Resolve feed tab ('signal', 'chill', 'social') and following-only flag."""
+    cleaned = (raw_tab or "").strip().lower()
+    if cleaned == "signal":
+        return "signal", False
+    if cleaned == "chill":
+        return "chill", False
+    if cleaned in ("social", "for_you"):
+        return "social", False
+    if cleaned == "following":
+        return "social", True
+
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT 1 FROM posts WHERE user_id = %s AND feed_mode = 'signal' LIMIT 1",
+            (user_id,),
+        )
+        if cursor.fetchone():
+            return "signal", False
+
+        cursor.execute(
+            "SELECT 1 FROM posts WHERE (feed_mode = 'social' OR feed_mode IS NULL) LIMIT 1",
+        )
+        if cursor.fetchone():
+            return "social", False
+
+    return "signal", False
 
 
 def _normalize_tag(raw_tag: str | None) -> str:
     return (raw_tag or "").strip().lstrip("#").lower()
 
 
+def _get_drop_meta(user_id: int) -> dict:
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT items_blocked_safety, created_at FROM drop_runs WHERE user_id = %s ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        )
+        drop_row = cursor.fetchone()
+        cursor.execute("SELECT 1 FROM curators WHERE user_id = %s LIMIT 1", (user_id,))
+        has_curators = bool(cursor.fetchone())
+
+    return {
+        "blocked_count": int(drop_row[0]) if drop_row and drop_row[0] is not None else 0,
+        "last_drop_at": drop_row[1] if drop_row else None,
+        "has_curators": has_curators,
+    }
+
+
 def _fetch_feed_posts(
     user_id: int,
     limit: int = FEED_PAGE_SIZE,
     offset: int = 0,
-    tab: str = "for_you",
+    tab: str = "signal",
+    following_only: bool = False,
     tag: str = "",
 ):
     where_clauses = []
     filter_params: list = []
 
-    if tab == "following":
-        where_clauses.append(
-            "EXISTS(SELECT 1 FROM follows f WHERE f.follower_id = %s AND f.following_id = posts.user_id)"
-        )
+    if tab in ("signal", "chill"):
+        where_clauses.append("posts.user_id = %s")
         filter_params.append(user_id)
+        where_clauses.append("posts.feed_mode = %s")
+        filter_params.append(tab)
+    else:
+        where_clauses.append("COALESCE(posts.feed_mode, 'social') = 'social'")
+        if following_only:
+            where_clauses.append(
+                "EXISTS(SELECT 1 FROM follows f WHERE f.follower_id = %s AND f.following_id = posts.user_id)"
+            )
+            filter_params.append(user_id)
 
     if tag:
         where_clauses.append(
@@ -39,7 +92,10 @@ def _fetch_feed_posts(
 
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
-    params = [user_id, user_id, user_id, user_id, user_id, *filter_params, limit + 1, offset]
+    is_finite = tab in ("signal", "chill")
+    query_limit = FINITE_DROP_SIZE if is_finite else limit + 1
+    query_offset = 0 if is_finite else offset
+    params = [user_id, user_id, user_id, user_id, user_id, *filter_params, query_limit, query_offset]
 
     with get_connection() as conn:
         cursor = conn.cursor()
@@ -49,6 +105,7 @@ def _fetch_feed_posts(
             FROM posts
             JOIN users ON posts.user_id = users.id
             LEFT JOIN profiles ON profiles.user_id = users.id
+            LEFT JOIN curators ON posts.curator_id = curators.id
             {where_sql}
             ORDER BY posts.id DESC
             LIMIT %s OFFSET %s
@@ -56,6 +113,9 @@ def _fetch_feed_posts(
             tuple(params),
         )
         rows = cursor.fetchall()
+
+    if is_finite:
+        return rows[:FINITE_DROP_SIZE], False
 
     has_more = len(rows) > limit
     return rows[:limit], has_more
@@ -67,9 +127,18 @@ def feed():
     if not user_id:
         return auth_redirect()
 
-    tab = _normalize_tab(request.args.get("tab"))
+    tab, following_only = _resolve_tab(user_id, request.args.get("tab"))
     tag = _normalize_tag(request.args.get("tag"))
-    posts, has_more = _fetch_feed_posts(user_id, limit=FEED_PAGE_SIZE, offset=0, tab=tab, tag=tag)
+    limit = FINITE_DROP_SIZE if tab in ("signal", "chill") else FEED_PAGE_SIZE
+    posts, has_more = _fetch_feed_posts(
+        user_id,
+        limit=limit,
+        offset=0,
+        tab=tab,
+        following_only=following_only,
+        tag=tag,
+    )
+    meta = _get_drop_meta(user_id)
 
     return render_spa(
         "feed.html",
@@ -80,7 +149,12 @@ def feed():
         current_page="feed",
         username=username,
         active_tab=tab,
+        following_only=following_only,
         active_tag=tag,
+        drop_count=len(posts),
+        blocked_count=meta["blocked_count"],
+        last_drop_at=meta["last_drop_at"],
+        has_curators=meta["has_curators"],
         page_title="Feed | Fortune",
     )
 
@@ -92,9 +166,19 @@ def feed_more():
         return jsonify({"error": "login required"}), 401
 
     offset = max(0, request.args.get("offset", 0, type=int) or 0)
-    tab = _normalize_tab(request.args.get("tab"))
+    tab, following_only = _resolve_tab(user_id, request.args.get("tab"))
+    if tab in ("signal", "chill"):
+        return jsonify({"html": "", "has_more": False, "next_offset": offset})
+
     tag = _normalize_tag(request.args.get("tag"))
-    posts, has_more = _fetch_feed_posts(user_id, limit=FEED_PAGE_SIZE, offset=offset, tab=tab, tag=tag)
+    posts, has_more = _fetch_feed_posts(
+        user_id,
+        limit=FEED_PAGE_SIZE,
+        offset=offset,
+        tab=tab,
+        following_only=following_only,
+        tag=tag,
+    )
     html = render_template("components/feed_items.html", posts=posts, user_id=user_id)
     return jsonify(
         {

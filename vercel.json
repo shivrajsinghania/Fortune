@@ -5,5 +5,11 @@
     "app.py": {
       "excludeFiles": "{tests/**,*.db,static/uploads/**}"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/daily-drop",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }

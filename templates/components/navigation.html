@@ -17,6 +17,13 @@
     <span>Growth</span>
   </a>
 
+  <a href="/curators" data-nav-tab="curators" onclick="navigate(event, '/curators')" class="{% if current_page == 'curators' %}active{% endif %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="nav-icon">
+      <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/>
+    </svg>
+    <span>Curators</span>
+  </a>
+
   <a href="/create-post" data-nav-tab="create_post" onclick="navigate(event, '/create-post')" class="create-nav {% if current_page == 'create_post' %}active{% endif %}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="nav-icon">
       <rect x="4" y="4" width="16" height="16" rx="5"/>

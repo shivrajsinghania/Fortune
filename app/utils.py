@@ -40,7 +40,17 @@ POST_SELECT_COLS = """
         WHERE reposts.post_id = posts.id AND reposts.user_id = %s
     ) AS reposted_by_user,
     (SELECT COUNT(*) FROM reposts WHERE reposts.post_id = posts.id) AS repost_count,
-    posts.created_at
+    posts.created_at,
+    posts.feed_mode,
+    posts.curator_id,
+    posts.source_url,
+    posts.embed_url,
+    posts.key_takeaway,
+    posts.source_label,
+    posts.source_hash,
+    curators.handle,
+    curators.display_name,
+    curators.avatar_emoji
 """
 
 

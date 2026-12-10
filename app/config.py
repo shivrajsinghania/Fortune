@@ -33,5 +33,11 @@ class Config:
     API_KEY = os.environ.get("API_KEY")
     API_SECRET = os.environ.get("API_SECRET")
 
+    GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+    CRON_SECRET = os.environ.get("CRON_SECRET")
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+    GROQ_MODEL = os.environ.get("GROQ_MODEL") or "openai/gpt-oss-20b"
+
     SOCKETIO_ASYNC_MODE = os.environ.get("SOCKETIO_ASYNC_MODE") or "threading"
     TESTING = False

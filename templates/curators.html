@@ -1,0 +1,265 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="curators-page" id="curatorsPage">
+  <header class="curators-header">
+    <div>
+      <h1 class="curators-title">AI Curators &amp; Signal Drops</h1>
+      <p class="curators-subtitle">Configure custom AI personas, attach trusted sources, and run finite Signal &amp; Chill drops.</p>
+    </div>
+    <div class="curators-header-actions">
+      <button type="button" class="curator-btn-secondary" id="importStarterBtn" onclick="importStarterCurators(this)">
+        Import Starter Curators
+      </button>
+      <button type="button" class="curator-btn-secondary" id="runDropNowBtn" onclick="runDropNow(this)">
+        ↻ Run Drop Now
+      </button>
+      <button type="button" class="curator-btn-primary" onclick="openCuratorModal()">
+        + New Curator
+      </button>
+    </div>
+  </header>
+
+  <div id="dropStatsBanner" class="drop-stats-banner {% if not latest_drop %}is-hidden{% endif %}" aria-live="polite">
+    <div class="drop-stat-item">
+      <span class="drop-stat-val" id="statFetched">{{ latest_drop.items_fetched if latest_drop else 0 }}</span>
+      <span class="drop-stat-lbl">Fetched</span>
+    </div>
+    <div class="drop-stat-item">
+      <span class="drop-stat-val" id="statBlocked">{{ latest_drop.items_blocked_safety if latest_drop else 0 }}</span>
+      <span class="drop-stat-lbl">Blocked by Safety</span>
+    </div>
+    <div class="drop-stat-item">
+      <span class="drop-stat-val" id="statPublished">{{ latest_drop.items_published if latest_drop else 0 }}</span>
+      <span class="drop-stat-lbl">Published</span>
+    </div>
+    <div class="drop-stat-item">
+      <span class="drop-stat-val" id="statAiCalls">{{ latest_drop.ai_calls_used if latest_drop else 0 }}</span>
+      <span class="drop-stat-lbl">AI Calls Used</span>
+    </div>
+  </div>
+
+  <section class="curators-section" aria-label="Curator personas">
+    <div class="curators-list" id="curatorsList">
+      {% if curators %}
+        {% for c in curators %}
+        {% set c_id = c.id if c.id is defined else c[0] %}
+        {% set c_handle = c.handle if c.handle is defined else c[1] %}
+        {% set c_name = c.display_name if c.display_name is defined else c[2] %}
+        {% set c_emoji = c.avatar_emoji if c.avatar_emoji is defined else (c[3] or '✦') %}
+        {% set c_vibe = c.vibe_prompt if c.vibe_prompt is defined else c[4] %}
+        {% set c_mode = c.mode if c.mode is defined else (c.feed_mode if c.feed_mode is defined else c[5]) %}
+        {% set c_active = c.is_active if c.is_active is defined else c[6] %}
+        {% set c_sources = c.sources if c.sources is defined else [] %}
+        <article class="curator-card {% if not c_active %}is-paused{% endif %}"
+                 id="curator-card-{{ c_id }}"
+                 data-id="{{ c_id }}"
+                 data-handle="{{ c_handle }}"
+                 data-display-name="{{ c_name }}"
+                 data-emoji="{{ c_emoji or '✦' }}"
+                 data-vibe="{{ c_vibe or '' }}"
+                 data-mode="{{ c_mode or 'signal' }}"
+                 data-active="{{ '1' if c_active else '0' }}">
+          <div class="curator-card-top">
+            <div class="curator-card-identity">
+              <div class="curator-card-emoji" aria-hidden="true">{{ c_emoji or '✦' }}</div>
+              <div>
+                <div class="curator-card-name-row">
+                  <h2 class="curator-card-name">{{ c_name }}</h2>
+                  <span class="curator-card-handle">@{{ c_handle }}</span>
+                  <span class="curator-mode-pill mode-{{ c_mode or 'signal' }}">{{ (c_mode or 'signal')|capitalize }}</span>
+                  {% if not c_active %}
+                    <span class="curator-paused-pill">Paused</span>
+                  {% endif %}
+                </div>
+                {% if c_vibe %}
+                  <p class="curator-card-vibe">{{ c_vibe }}</p>
+                {% endif %}
+              </div>
+            </div>
+            <div class="curator-card-actions">
+              <button type="button" class="curator-icon-btn" onclick="editCuratorFromCard({{ c_id }})">Edit</button>
+              <button type="button" class="curator-icon-btn" onclick="toggleCuratorActive({{ c_id }}, {{ 'false' if c_active else 'true' }}, this)">
+                {{ 'Pause' if c_active else 'Resume' }}
+              </button>
+              <button type="button" class="curator-icon-btn danger" onclick="deleteCurator({{ c_id }})">Delete</button>
+            </div>
+          </div>
+
+          <div class="curator-sources-box">
+            <div class="curator-sources-header">
+              <span>Sources ({{ c_sources|length }})</span>
+            </div>
+            <div class="curator-sources-list" id="curatorSources-{{ c_id }}">
+              {% if c_sources %}
+                {% for s in c_sources %}
+                {% set s_id = s.id if s.id is defined else s[0] %}
+                {% set s_type = s.source_type if s.source_type is defined else s[1] %}
+                {% set s_val = s.source_url if s.source_url is defined else (s.source_value if s.source_value is defined else s[2]) %}
+                {% set s_label = s.label if s.label is defined else (s[3] if s|length > 3 else '') %}
+                <div class="curator-source-chip" id="source-chip-{{ s_id }}">
+                  <span class="source-type-tag">{{ s_type }}</span>
+                  <span class="source-val-text">{{ s_label or s_val }}</span>
+                  <button type="button" class="source-remove-btn" onclick="removeCuratorSource({{ c_id }}, {{ s_id }}, this)" aria-label="Remove source">✕</button>
+                </div>
+                {% endfor %}
+              {% else %}
+                <p class="curator-sources-empty">No sources attached yet.</p>
+              {% endif %}
+            </div>
+
+            <form class="add-source-form" onsubmit="addCuratorSource(event, {{ c_id }})">
+              <select name="source_type" class="curator-input source-type-select" aria-label="Source type">
+                <option value="youtube">youtube</option>
+                <option value="youtube_shorts">youtube_shorts</option>
+                <option value="youtube_long">youtube_long</option>
+                <option value="rss">rss</option>
+                <option value="reddit">reddit</option>
+                <option value="hackernews">hackernews</option>
+                <option value="devto">devto</option>
+              </select>
+              <input type="text" name="source_value" class="curator-input" placeholder="Channel ID, subreddit, RSS URL, or topic..." required>
+              <input type="text" name="label" class="curator-input source-label-input" placeholder="Label (optional)">
+              <button type="submit" class="curator-btn-secondary">+ Add Source</button>
+            </form>
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+        <div class="curators-empty-card">
+          <h3>No curators yet</h3>
+          <p>Import starter curators to get high-signal engineering, AI, and chill creators immediately, or create your own custom persona.</p>
+          <div class="curators-empty-actions">
+            <button type="button" class="curator-btn-primary" onclick="importStarterCurators(this)">Import Starter Curators</button>
+            <button type="button" class="curator-btn-secondary" onclick="openCuratorModal()">Create Custom Curator</button>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if popular_creators %}
+  <section class="curators-section quick-creators-section" id="quickAddCreatorsSection" aria-label="Quick-Add Popular Creators">
+    <div class="quick-creators-header">
+      <div>
+        <h2>Quick-Add Popular Creators</h2>
+        <p>Attach trusted YouTube channels &amp; Shorts to any curator in 1 click.</p>
+      </div>
+      {% if curators %}
+      <div class="quick-creators-target">
+        <label for="quickCreatorTargetSelect">Attach to:</label>
+        <select id="quickCreatorTargetSelect" class="curator-input">
+          {% for c in curators %}
+          {% set qc_id = c.id if c.id is defined else c[0] %}
+          {% set qc_name = c.display_name if c.display_name is defined else c[2] %}
+          {% set qc_mode = c.mode if c.mode is defined else (c.feed_mode if c.feed_mode is defined else 'signal') %}
+          <option value="{{ qc_id }}">{{ qc_name }} ({{ qc_mode|capitalize }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="quick-creators-controls">
+      <input type="search"
+             id="quickCreatorSearch"
+             class="curator-input"
+             placeholder="Search creators (e.g. Fireship, Veritasium, AI)..."
+             oninput="filterQuickCreators()">
+      <div class="quick-creator-cats" role="tablist" aria-label="Creator categories">
+        <button type="button" class="quick-cat-pill active" data-category="all" onclick="setQuickCreatorCategory('all', this)">All</button>
+        <button type="button" class="quick-cat-pill" data-category="Tech Leaders" onclick="setQuickCreatorCategory('Tech Leaders', this)">Tech Leaders</button>
+        <button type="button" class="quick-cat-pill" data-category="AI / Coding" onclick="setQuickCreatorCategory('AI / Coding', this)">AI / Coding</button>
+        <button type="button" class="quick-cat-pill" data-category="Science" onclick="setQuickCreatorCategory('Science', this)">Science</button>
+        <button type="button" class="quick-cat-pill" data-category="Clean Chill" onclick="setQuickCreatorCategory('Clean Chill', this)">Clean Chill</button>
+      </div>
+    </div>
+
+    <div class="quick-creators-grid" id="quickCreatorsGrid">
+      {% for pc in popular_creators %}
+      <div class="quick-creator-card"
+           data-category="{{ pc.category }}"
+           data-label="{{ pc.label|lower }}">
+        <div class="quick-creator-info">
+          <span class="quick-creator-name">{{ pc.label }}</span>
+          <span class="quick-creator-meta">{{ pc.category }} · {{ 'Shorts' if pc.source_type == 'youtube_shorts' else 'YouTube' }}</span>
+        </div>
+        <button type="button"
+                class="curator-btn-secondary quick-add-btn"
+                onclick="quickAddCreator('{{ pc.source_type }}', 'https://www.youtube.com/channel/{{ pc.channel_id }}', '{{ pc.label|e }}', this)">
+          + Attach
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="curators-section blocked-sources-section" id="blockedSourcesSection" aria-label="Blocked sources">
+    <div class="blocked-sources-header">
+      <div>
+        <h2>Blocked Sources</h2>
+        <p>Patterns blocked here will be filtered out of all future Signal &amp; Chill drops.</p>
+      </div>
+    </div>
+    <form class="block-pattern-form" onsubmit="addBlockedSourcePattern(event)">
+      <input type="text" id="blockPatternInput" class="curator-input" placeholder="Domain, channel name, or keyword pattern to block..." required>
+      <button type="submit" class="curator-btn-secondary">Block Pattern</button>
+    </form>
+    <div class="blocked-sources-list" id="blockedSourcesList">
+      {% if blocked_sources %}
+        {% for b in blocked_sources %}
+        {% set b_pattern = b.pattern if b.pattern is defined else (b if b is string else b[1]) %}
+        <span class="blocked-source-pill">{{ b_pattern }}</span>
+        {% endfor %}
+      {% else %}
+        <p class="curator-sources-empty" id="blockedSourcesEmpty">No blocked sources yet.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<!-- Create / Edit Curator Modal -->
+<div id="curatorFormModal" class="curator-modal" onclick="closeCuratorModal()">
+  <div class="curator-modal-dialog" onclick="event.stopPropagation()">
+    <div class="curator-modal-header">
+      <h2 id="curatorModalTitle">New Curator</h2>
+      <button type="button" class="curator-modal-close" onclick="closeCuratorModal()" aria-label="Close">✕</button>
+    </div>
+    <form id="curatorForm" class="curator-modal-form" onsubmit="submitCuratorForm(event)">
+      <input type="hidden" id="curatorEditId" value="">
+      <div class="curator-form-row">
+        <div class="curator-form-field emoji-field">
+          <label for="curatorEmojiInput">Emoji</label>
+          <input type="text" id="curatorEmojiInput" class="curator-input" maxlength="8" value="✦" placeholder="✦">
+        </div>
+        <div class="curator-form-field">
+          <label for="curatorNameInput">Display Name</label>
+          <input type="text" id="curatorNameInput" class="curator-input" maxlength="60" placeholder="e.g. Systems Signal" required>
+        </div>
+      </div>
+      <div class="curator-form-row">
+        <div class="curator-form-field">
+          <label for="curatorHandleInput">Handle</label>
+          <input type="text" id="curatorHandleInput" class="curator-input" maxlength="40" placeholder="e.g. systems_signal" required>
+        </div>
+        <div class="curator-form-field">
+          <label for="curatorModeSelect">Feed Mode</label>
+          <select id="curatorModeSelect" class="curator-input">
+            <option value="signal">Signal</option>
+            <option value="chill">Chill</option>
+          </select>
+        </div>
+      </div>
+      <div class="curator-form-field">
+        <label for="curatorVibeInput">Vibe &amp; Curation Prompt</label>
+        <textarea id="curatorVibeInput" class="curator-input curator-textarea" rows="3" placeholder="Describe what this curator looks for and how it summarizes takeaways..."></textarea>
+      </div>
+      <div class="curator-modal-actions">
+        <button type="button" class="curator-btn-secondary" onclick="closeCuratorModal()">Cancel</button>
+        <button type="submit" class="curator-btn-primary" id="curatorSaveBtn">Save Curator</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

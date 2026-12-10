@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/growth.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/create_post.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/curators.css') }}">
 </head>
 <body class="{% if show_bottom_nav|default(true) %}has-bottom-nav{% endif %}">
 
@@ -52,6 +53,13 @@
               <path d="M9 14H15"/>
             </svg>
             <span class="sidebar-label">Feed</span>
+          </a>
+
+          <a href="/curators" data-nav-tab="curators" onclick="navigate(event, '/curators')" class="sidebar-link {% if current_page == 'curators' %}active{% endif %}" title="Curators">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/>
+            </svg>
+            <span class="sidebar-label">Curators</span>
           </a>
 
           <a href="/growth" data-nav-tab="growth" onclick="navigate(event, '/growth')" class="sidebar-link {% if current_page == 'growth' %}active{% endif %}" title="Growth">
@@ -255,5 +263,6 @@
   <script defer src="{{ url_for('static', filename='js/create_post.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/profile.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/network.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/curators.js') }}"></script>
 </body>
 </html>

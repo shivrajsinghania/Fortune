@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 from app.db import get_connection
+from app.services.curator_engine import generate_curator_comment_reply
 from app.utils import get_current_user
 
 comments_bp = Blueprint("comments", __name__)
@@ -81,14 +82,31 @@ def add_comment(post_id: int):
         except (TypeError, ValueError):
             parent_id = None
 
+    curator_row = None
+    post_caption = ""
+    post_takeaway = ""
+
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT user_id FROM posts WHERE id=%s", (post_id,))
+        cursor.execute(
+            "SELECT user_id, curator_id, caption, key_takeaway FROM posts WHERE id=%s",
+            (post_id,),
+        )
         post = cursor.fetchone()
         if not post:
             return jsonify({"error": "Post not found"}), 404
 
         post_owner = post[0]
+        curator_id = post[1]
+        post_caption = post[2] or ""
+        post_takeaway = post[3] or ""
+
+        if curator_id is not None:
+            cursor.execute(
+                "SELECT display_name, handle, avatar_emoji, vibe_prompt FROM curators WHERE id=%s",
+                (curator_id,),
+            )
+            curator_row = cursor.fetchone()
 
         parent_owner = None
         if parent_id is not None:
@@ -133,17 +151,51 @@ def add_comment(post_id: int):
                 (post_owner, user_id, "comment", post_id, text),
             )
 
-    return jsonify(
-        {
-            "success": True,
-            "username": username,
-            "text": text,
-            "comment_id": comment_id,
-            "user_id": user_id,
-            "profile_pic": profile_pic,
-            "parent_id": parent_id,
-        }
-    )
+    curator_reply_data = None
+    if curator_row is not None:
+        c_name, c_handle, c_emoji, c_vibe = curator_row
+        reply_text = generate_curator_comment_reply(
+            curator_name=c_name or c_handle,
+            curator_handle=c_handle,
+            vibe_prompt=c_vibe or "",
+            post_caption=post_caption,
+            key_takeaway=post_takeaway,
+            user_comment=text,
+            commenter_username=username,
+        )
+        if reply_text:
+            formatted_reply = f"{c_emoji or '✦'} @{c_handle}: {reply_text}"
+            with get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    """
+                    INSERT INTO comments(user_id, post_id, text, parent_id)
+                    VALUES(%s, %s, %s, %s)
+                    RETURNING id
+                    """,
+                    (post_owner, post_id, formatted_reply, comment_id),
+                )
+                reply_id = cursor.fetchone()[0]
+            curator_reply_data = {
+                "comment_id": reply_id,
+                "parent_id": comment_id,
+                "text": formatted_reply,
+                "curator_handle": c_handle,
+            }
+
+    resp_payload = {
+        "success": True,
+        "username": username,
+        "text": text,
+        "comment_id": comment_id,
+        "user_id": user_id,
+        "profile_pic": profile_pic,
+        "parent_id": parent_id,
+    }
+    if curator_reply_data:
+        resp_payload["curator_reply"] = curator_reply_data
+
+    return jsonify(resp_payload)
 
 
 @comments_bp.route("/delete-comment/<int:comment_id>", methods=["POST"])

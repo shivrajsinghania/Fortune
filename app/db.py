@@ -200,7 +200,7 @@ def init_db(app):
         # Skip redundant DDL statements on serverless cold starts once tables exist
         if backend == "postgres" and is_vercel:
             cursor.execute(
-                "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'profile_views'"
+                "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'drop_runs'"
             )
             if cursor.fetchone():
                 return
@@ -248,6 +248,13 @@ def init_db(app):
         _ensure_column(cursor, backend, "posts", "media_public_ids", "TEXT")
         _ensure_column(cursor, backend, "posts", "post_type", "TEXT DEFAULT 'image'")
         _ensure_column(cursor, backend, "posts", "repost_of", "INTEGER")
+        _ensure_column(cursor, backend, "posts", "feed_mode", "TEXT DEFAULT 'social'")
+        _ensure_column(cursor, backend, "posts", "curator_id", "INTEGER")
+        _ensure_column(cursor, backend, "posts", "source_url", "TEXT")
+        _ensure_column(cursor, backend, "posts", "embed_url", "TEXT")
+        _ensure_column(cursor, backend, "posts", "key_takeaway", "TEXT")
+        _ensure_column(cursor, backend, "posts", "source_label", "TEXT")
+        _ensure_column(cursor, backend, "posts", "source_hash", "TEXT")
         _ensure_column(
             cursor,
             backend,
@@ -400,9 +407,63 @@ def init_db(app):
         )
         """)
 
+        cursor.execute(f"""
+        CREATE TABLE IF NOT EXISTS curators(
+            id {pk_col},
+            user_id INTEGER NOT NULL,
+            handle TEXT NOT NULL,
+            display_name TEXT NOT NULL,
+            avatar_emoji TEXT DEFAULT '⚡',
+            vibe_prompt TEXT,
+            mode TEXT DEFAULT 'signal',
+            is_active INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, handle)
+        )
+        """)
+
+        cursor.execute(f"""
+        CREATE TABLE IF NOT EXISTS curator_sources(
+            id {pk_col},
+            curator_id INTEGER NOT NULL,
+            source_type TEXT NOT NULL,
+            source_url TEXT NOT NULL,
+            resolved_url TEXT,
+            label TEXT,
+            is_active INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+        """)
+
+        cursor.execute(f"""
+        CREATE TABLE IF NOT EXISTS blocked_sources(
+            id {pk_col},
+            user_id INTEGER NOT NULL,
+            pattern TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, pattern)
+        )
+        """)
+
+        cursor.execute(f"""
+        CREATE TABLE IF NOT EXISTS drop_runs(
+            id {pk_col},
+            user_id INTEGER NOT NULL,
+            triggered_by TEXT DEFAULT 'manual',
+            items_fetched INTEGER DEFAULT 0,
+            items_blocked_safety INTEGER DEFAULT 0,
+            items_published INTEGER DEFAULT 0,
+            ai_calls_used INTEGER DEFAULT 0,
+            status TEXT DEFAULT 'ok',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+        """)
+
         # Performance indexes for fast feed, notifications, chat, and profile queries
         for idx_sql in (
             "CREATE INDEX IF NOT EXISTS idx_posts_user_id_id ON posts(user_id, id DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_posts_feed_mode ON posts(feed_mode, id DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_posts_source_hash ON posts(user_id, source_hash)",
             "CREATE INDEX IF NOT EXISTS idx_likes_post_user ON likes(post_id, user_id)",
             "CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments(post_id, id DESC)",
             "CREATE INDEX IF NOT EXISTS idx_follows_pair ON follows(follower_id, following_id)",
@@ -411,5 +472,9 @@ def init_db(app):
             "CREATE INDEX IF NOT EXISTS idx_bookmarks_user_post ON bookmarks(user_id, post_id)",
             "CREATE INDEX IF NOT EXISTS idx_reposts_post_user ON reposts(post_id, user_id)",
             "CREATE INDEX IF NOT EXISTS idx_hashtags_tag_post ON post_hashtags(tag, post_id)",
+            "CREATE INDEX IF NOT EXISTS idx_curators_user ON curators(user_id, is_active)",
+            "CREATE INDEX IF NOT EXISTS idx_curator_sources_curator ON curator_sources(curator_id, is_active)",
+            "CREATE INDEX IF NOT EXISTS idx_blocked_sources_user ON blocked_sources(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_drop_runs_user ON drop_runs(user_id, id DESC)",
         ):
             cursor.execute(idx_sql)

@@ -24,7 +24,7 @@ def profile():
         user_profile_row = cursor.fetchone()
 
         cursor.execute(
-            f"SELECT {_POST_COLS} FROM posts WHERE user_id=%s ORDER BY id DESC",
+            f"SELECT {_POST_COLS} FROM posts WHERE user_id=%s AND COALESCE(feed_mode, 'social') = 'social' ORDER BY id DESC",
             (user_id,),
         )
         posts = cursor.fetchall()
@@ -37,6 +37,7 @@ def profile():
             JOIN posts ON bookmarks.post_id = posts.id
             JOIN users ON posts.user_id = users.id
             LEFT JOIN profiles ON profiles.user_id = users.id
+            LEFT JOIN curators ON posts.curator_id = curators.id
             WHERE bookmarks.user_id = %s
             ORDER BY bookmarks.id DESC
             """,
@@ -178,7 +179,10 @@ def user_profile(username: str):
         cursor.execute(f"SELECT {_PROFILE_COLS} FROM profiles WHERE user_id=%s", (target_user_id,))
         target_profile = cursor.fetchone()
 
-        cursor.execute(f"SELECT {_POST_COLS} FROM posts WHERE user_id=%s ORDER BY id DESC", (target_user_id,))
+        cursor.execute(
+            f"SELECT {_POST_COLS} FROM posts WHERE user_id=%s AND COALESCE(feed_mode, 'social') = 'social' ORDER BY id DESC",
+            (target_user_id,),
+        )
         posts = cursor.fetchall()
         post_count = len(posts)
 

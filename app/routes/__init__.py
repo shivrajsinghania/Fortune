@@ -7,6 +7,7 @@ from app.routes.network import network_bp
 from app.routes.chat import chat_bp
 from app.routes.notifications import notifications_bp
 from app.routes.growth import growth_bp
+from app.routes.curators import curators_bp
 
 
 def register_blueprints(app):
@@ -21,5 +22,6 @@ def register_blueprints(app):
         chat_bp,
         notifications_bp,
         growth_bp,
+        curators_bp,
     ):
         app.register_blueprint(bp)

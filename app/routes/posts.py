@@ -167,6 +167,7 @@ def view_single_post(post_id: int):
             FROM posts
             JOIN users ON posts.user_id = users.id
             LEFT JOIN profiles ON profiles.user_id = users.id
+            LEFT JOIN curators ON posts.curator_id = curators.id
             WHERE posts.id = %s
             """,
             (user_id, user_id, user_id, user_id, user_id, post_id),
@@ -201,6 +202,7 @@ def view_post(post_id: int, owner_id: int):
             FROM posts
             JOIN users ON posts.user_id = users.id
             LEFT JOIN profiles ON profiles.user_id = users.id
+            LEFT JOIN curators ON posts.curator_id = curators.id
             WHERE posts.user_id = %s
             ORDER BY (posts.id = %s) DESC, posts.id DESC
             LIMIT 20

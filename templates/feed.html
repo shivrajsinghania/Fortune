@@ -1,33 +1,96 @@
 {% extends "partial_base.html" if is_partial else "base.html" %}
 
 {% block content %}
-<div class="feed-tabs" role="tablist" aria-label="Feed filter">
-  <a href="/feed?tab=for_you"
-     class="feed-tab {% if (active_tab or 'for_you') == 'for_you' %}active{% endif %}"
-     role="tab"
-     aria-selected="{{ 'true' if (active_tab or 'for_you') == 'for_you' else 'false' }}">For You</a>
-  <a href="/feed?tab=following"
-     class="feed-tab {% if active_tab == 'following' %}active{% endif %}"
-     role="tab"
-     aria-selected="{{ 'true' if active_tab == 'following' else 'false' }}">Following</a>
+{% set tab = active_tab or 'signal' %}
+<div class="feed-header-wrap">
+  <div class="feed-tabs" role="tablist" aria-label="Feed mode">
+    <a href="/feed?tab=signal"
+       class="feed-tab {% if tab == 'signal' %}active{% endif %}"
+       role="tab"
+       aria-selected="{{ 'true' if tab == 'signal' else 'false' }}">
+      <span class="feed-tab-dot signal"></span>Signal
+    </a>
+    <a href="/feed?tab=chill"
+       class="feed-tab {% if tab == 'chill' %}active{% endif %}"
+       role="tab"
+       aria-selected="{{ 'true' if tab == 'chill' else 'false' }}">
+      <span class="feed-tab-dot chill"></span>Chill
+    </a>
+    <a href="/feed?tab=social"
+       class="feed-tab {% if tab in ('social', 'following', 'for_you') %}active{% endif %}"
+       role="tab"
+       aria-selected="{{ 'true' if tab in ('social', 'following', 'for_you') else 'false' }}">
+      <span class="feed-tab-dot social"></span>Social
+    </a>
+    <div class="session-timer-pill" id="sessionTimerPill" title="Time spent on Fortune today">
+      <span class="session-timer-icon" aria-hidden="true">⏱</span>
+      <span id="sessionTimerText" class="js-session-time-value">0m today</span>
+    </div>
+  </div>
+
+  {% if tab in ('social', 'following', 'for_you') %}
+  <div class="feed-subtabs" role="tablist" aria-label="Social filter">
+    <a href="/feed?tab=social" class="feed-subtab {% if tab in ('social', 'for_you') %}active{% endif %}">All Builders</a>
+    <a href="/feed?tab=following" class="feed-subtab {% if tab == 'following' %}active{% endif %}">Following</a>
+  </div>
+  {% elif tab in ('signal', 'chill') and has_curators %}
+  <div class="feed-drop-meta">
+    <span class="feed-drop-meta-text">
+      {% if drop_count %}
+        {{ drop_count }} drop{{ '' if drop_count == 1 else 's' }}
+      {% else %}
+        Curated {{ tab }} feed
+      {% endif %}
+      {% if last_drop_at %} · Updated {{ (last_drop_at|string)[:16]|replace('T', ' ') }}{% endif %}
+    </span>
+    <div class="feed-drop-meta-actions">
+      <button type="button" class="feed-refresh-drop-btn" onclick="refreshFeedDrop(this, '{{ tab }}')">↻ Refresh Drop</button>
+      <a href="/curators" class="feed-manage-curators-link">Curators</a>
+    </div>
+  </div>
+  {% endif %}
 </div>
 
 {% if active_tag %}
 <div class="tag-filter-bar">
   <span>Filtering by <strong>#{{ active_tag }}</strong></span>
-  <a href="/feed" class="tag-filter-clear" aria-label="Clear hashtag filter">✕ Clear</a>
+  <a href="/feed?tab={{ tab }}" class="tag-filter-clear" aria-label="Clear hashtag filter">✕ Clear</a>
 </div>
 {% endif %}
 
 <div class="feed-list" id="feedList"
-     data-tab="{{ active_tab or 'for_you' }}"
+     data-tab="{{ tab }}"
      data-tag="{{ active_tag or '' }}">
   {% if posts %}
     {% include "components/feed_items.html" %}
+  {% elif tab in ('signal', 'chill') and not active_tag %}
+    <div class="drop-onboarding-card">
+      <div class="drop-onboarding-badge">{{ 'Signal Mode' if tab == 'signal' else 'Chill Mode' }}</div>
+      <h2>{% if has_curators %}No {{ tab }} drops yet{% else %}Set up your first {{ tab|capitalize }} Drop{% endif %}</h2>
+      <p>
+        {% if has_curators %}
+          Run a fresh drop to pull curated {{ 'engineering, AI, and builder' if tab == 'signal' else 'creative, science, and chill' }} posts from your active curators.
+        {% else %}
+          Import starter AI curators with pre-configured high-signal sources and run your first curated drop in one click.
+        {% endif %}
+      </p>
+      <div class="drop-onboarding-actions">
+        {% if has_curators %}
+        <button type="button" class="drop-primary-btn" onclick="refreshFeedDrop(this, '{{ tab }}')">
+          Run First Drop
+        </button>
+        {% else %}
+        <button type="button" class="drop-primary-btn" onclick="importStarterAndRunDrop(this, '{{ tab }}')">
+          Import Starter Curators &amp; Run First Drop
+        </button>
+        {% endif %}
+        <a href="/curators" class="drop-secondary-btn">Customize Curators →</a>
+      </div>
+    </div>
   {% else %}
     <div class="empty-state">
-      <h2>{% if active_tag %}No posts for #{{ active_tag }}{% elif active_tab == 'following' %}No posts from people you follow{% else %}Your feed is quiet{% endif %}</h2>
-      <p>{% if active_tag %}Be the first to post with #{{ active_tag }}.{% elif active_tab == 'following' %}Follow builders in your network to see their updates here.{% else %}Share your first post or connect with builders in your network.{% endif %}</p>
+      <h2>{% if active_tag %}No posts for #{{ active_tag }}{% elif tab == 'following' %}No posts from people you follow{% else %}Your feed is quiet{% endif %}</h2>
+      <p>{% if active_tag %}Be the first to post with #{{ active_tag }}.{% elif tab == 'following' %}Follow builders in your network to see their updates here.{% else %}Share your first post or connect with builders in your network.{% endif %}</p>
       <a href="/create-post">Create Post</a>
     </div>
   {% endif %}
@@ -39,5 +102,38 @@
     Load more posts
   </button>
 </div>
+{% endif %}
+
+{% if posts and tab in ('signal', 'chill') and not active_tag %}
+<section class="drop-finish-card" aria-label="End of curated drop">
+  <div class="drop-finish-icon" aria-hidden="true">✦</div>
+  <h3>You're All Caught Up — Go Build Something</h3>
+  <p class="drop-finish-sub">
+    Finite drop complete. No infinite scroll traps here.
+  </p>
+  <div class="drop-finish-stats">
+    <div class="drop-finish-stat">
+      <span class="drop-finish-stat-val js-session-time-value">0m today</span>
+      <span class="drop-finish-stat-label">Time spent today</span>
+    </div>
+    <div class="drop-finish-stat">
+      <span class="drop-finish-stat-val">{{ blocked_count or 0 }}</span>
+      <span class="drop-finish-stat-label">Filtered by safety</span>
+    </div>
+    <div class="drop-finish-stat">
+      <span class="drop-finish-stat-val">{{ drop_count or posts|length }}</span>
+      <span class="drop-finish-stat-label">Items in drop</span>
+    </div>
+  </div>
+  <div class="drop-finish-actions">
+    {% if tab == 'signal' %}
+    <a href="/feed?tab=chill" class="drop-secondary-btn">Switch to Chill</a>
+    {% else %}
+    <a href="/feed?tab=signal" class="drop-secondary-btn">Switch to Signal</a>
+    {% endif %}
+    <a href="/feed?tab=social" class="drop-secondary-btn">Open Social</a>
+    <a href="/curators" class="drop-primary-btn">Manage Curators</a>
+  </div>
+</section>
 {% endif %}
 {% endblock %}

@@ -36,6 +36,9 @@ Flask Application (app/__init__.py)
 | `app/db.py` | Connection manager (`get_connection`) supporting PostgreSQL (`psycopg2`) with automatic SQLite (`fortune.db`) fallback, `%s` → `?` translation, `RETURNING id` emulation, and schema initialization (`init_db`). |
 | `app/utils.py` | `POST_SELECT_COLS` shared SQL projection, `get_current_user()` (cached per-request on `flask.g`), `auth_redirect()`, `render_spa()`, and hashtag/mention extractors. |
 | `app/services/media.py` | Uploads images to Cloudinary when configured; automatically falls back to local `static/uploads/` if keys are absent or upload fails. |
+| `app/services/safety.py` | 3-layer zero-tolerance content safety gatekeeper (`is_content_safe`, `validate_ai_item`). |
+| `app/services/sources.py` | Keyless free source fetchers for YouTube (standard/Shorts/Long Atom feeds & `@handle` resolution), Hacker News, Dev.to, Reddit, and RSS/Atom. |
+| `app/services/curator_engine.py` | 1-call batched AI curator engine (`run_drop_for_user`) with automatic 0-AI deterministic fallback. |
 
 ### Domain Blueprints (`app/routes/`)
 - `auth.py`: Welcome, signup, login, logout, session check.
@@ -47,6 +50,7 @@ Flask Application (app/__init__.py)
 - `chat.py`: `/chat/<user_id>`, `/chat/<user_id>/read`, and Socket.IO handlers (`send_message`, `typing`, `mark_read`).
 - `notifications.py`: `/notifications`, `/notifications-data`, `/notifications/unread-count`, `/notifications/mark-read`.
 - `growth.py`: `/growth`, `/api/growth-metrics`.
+- `curators.py`: `/curators`, `/api/curators` CRUD, `/api/curators/<id>/sources`, `/api/curators/import-starter`, `/api/sources/block`, `/api/drops/refresh`, `/api/cron/daily-drop`.
 
 ---
 
@@ -75,3 +79,24 @@ Flask Application (app/__init__.py)
 - **Client-Side Image Compression**: `create_post.js` and `edit_profile_modal.js` resize and JPEG-compress images via `<canvas>` before upload.
 - **Static Asset Caching**: `/static/` responses include `Cache-Control: public, max-age=86400`.
 - **Sharp HD Rendering**: Modals and navbars avoid `backdrop-filter` and `will-change: transform` so text remains crisp without GPU compositing blur or frame drops on mobile devices.
+
+---
+
+## 5. Fortune V2: Curated Signal & Chill Drops
+
+Fortune V2 introduces finite, high-signal curated feeds alongside the classic Social feed:
+
+1. **Keyless Source Fetchers (`app/services/sources.py`)**:
+   - **YouTube**: Resolves `UC...` IDs, `/channel/UC...` URLs, and `@handle` pages without an API key; builds Atom feeds for standard (`channel_id=UC...`), Shorts (`playlist_id=UUSH...`), and Long-form (`playlist_id=UULF...`) with automatic channel fallback, rendering privacy-enhanced `youtube-nocookie.com/embed/{video_id}` click-to-play facades.
+   - **Hacker News, Dev.to, Reddit & RSS/Atom**: Fetches normalized items concurrently via `ThreadPoolExecutor` with SHA-256 `source_hash` deduplication.
+2. **3-Layer Zero-Tolerance Safety Gatekeeper (`app/services/safety.py`)**:
+   - **Layer 1 (Metadata)**: Rejects `over_18`, `nsfw`, and `spoiler` flags.
+   - **Layer 2 (Domains, Subreddits & User Blocks)**: Blocks known NSFW/gore/gambling domains, NSFW subreddits, and user-defined `blocked_sources` patterns.
+   - **Layer 3 (Keyword & Obfuscation)**: Word-boundary English/Hinglish regexes plus NFKC normalization, zero-width stripping, and leetspeak/obfuscation detection, while avoiding false positives on technical terms (e.g. `assembly`, `class`, `kill process`).
+   - **Default-Deny AI Validation (`validate_ai_item`)**: Rejects any AI output where `safety_pass` is not `True` or where rewritten text trips `is_content_safe()`.
+3. **1-Call Batched Curator Engine (`app/services/curator_engine.py`)**:
+   - Scores and caps candidates (`MAX_CANDIDATES = 12`), then sends **at most 1 batched LLM request** (Gemini or Groq) to filter clickbait, rewrite captions to the curator's vibe, and extract `key_takeaway` + hashtags.
+   - Falls back gracefully to deterministic 0-AI formatting when no API keys are configured or when an LLM returns malformed JSON.
+4. **Finite Drops & Feed Isolation (`app/routes/feed.py`, `app/routes/profile.py`)**:
+   - `Signal` (`/feed?tab=signal`) and `Chill` (`/feed?tab=chill`) are strictly finite (`FINITE_DROP_SIZE = 15`) and end with a Finish Card (`drop-finish-card`).
+   - `Social` (`/feed?tab=social`) and the `/profile` Posts tab remain isolated (`feed_mode = 'social'`), while bookmarked Signal/Chill drops appear in `/profile?tab=saved`.
