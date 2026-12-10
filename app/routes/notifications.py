@@ -103,6 +103,7 @@ def notifications_data():
             LEFT JOIN posts ON notifications.post_id = posts.id
             WHERE notifications.receiver_id = %s
             ORDER BY notifications.id DESC
+            LIMIT 50
             """,
             (current_user_id, current_user_id),
         )

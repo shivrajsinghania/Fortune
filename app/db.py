@@ -350,6 +350,8 @@ def init_db(app):
             comment_text TEXT
         )
         """)
+        _ensure_column(cursor, backend, "notifications", "is_read", "INTEGER DEFAULT 0")
+        _ensure_column(cursor, backend, "notifications", "comment_text", "TEXT")
         _ensure_column(
             cursor,
             backend,
@@ -397,3 +399,17 @@ def init_db(app):
             viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
         """)
+
+        # Performance indexes for fast feed, notifications, chat, and profile queries
+        for idx_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_posts_user_id_id ON posts(user_id, id DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_likes_post_user ON likes(post_id, user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments(post_id, id DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_follows_pair ON follows(follower_id, following_id)",
+            "CREATE INDEX IF NOT EXISTS idx_notifications_rx ON notifications(receiver_id, is_read, id DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id, receiver_id, id DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_bookmarks_user_post ON bookmarks(user_id, post_id)",
+            "CREATE INDEX IF NOT EXISTS idx_reposts_post_user ON reposts(post_id, user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_hashtags_tag_post ON post_hashtags(tag, post_id)",
+        ):
+            cursor.execute(idx_sql)

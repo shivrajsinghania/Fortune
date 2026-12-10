@@ -251,13 +251,13 @@
     input.value = "";
     emitStopTyping();
 
+    const tempId = "temp-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+    appendMessage(text, "sent", tempId, 0);
+    const added = document.querySelector(`#messages .message.sent[data-id="${tempId}"]`);
+    if (added) added.dataset.pending = "1";
+
     const sock = getSocket();
     if (sock && sock.connected) {
-      const tempId = "temp-" + Date.now();
-      appendMessage(text, "sent", tempId, 0);
-      const added = document.querySelector(`#messages .message.sent[data-id="${tempId}"]`);
-      if (added) added.dataset.pending = "1";
-
       sock.emit("send_message", {
         sender_id: activeCurrentUserId,
         receiver_id: activeReceiverId,
@@ -272,12 +272,16 @@
         .then((res) => {
           const msgId = Number(res.message_id);
           if (msgId > lastMessageId) lastMessageId = msgId;
-          if (res.success && !loadedMessageIds.has(msgId)) {
-            appendMessage(res.message, "sent", msgId, 0);
+          if (res.success && msgId) {
+            if (added) {
+              added.dataset.id = String(msgId);
+              delete added.dataset.pending;
+            }
             loadedMessageIds.add(msgId);
           }
         })
         .catch(() => {
+          if (added) added.remove();
           if (typeof window.showToast === "function") {
             window.showToast("Message failed to send", "error");
           } else {

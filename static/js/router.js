@@ -293,7 +293,7 @@
 
   function scheduleIdlePrefetch() {
     const run = () => {
-      ["/feed", "/growth", "/network", "/profile", "/notifications", "/create-post"].forEach((tabPath) => {
+      ["/feed", "/feed?tab=following", "/growth", "/network", "/profile", "/notifications", "/create-post"].forEach((tabPath) => {
         if (tabPath !== currentPath) prefetchRoute(tabPath);
       });
     };
@@ -331,7 +331,7 @@
       return;
     }
 
-    // Uncached route: delay skeleton by 350ms so fast responses never flash a loader
+    // Uncached route: delay skeleton by 600ms so normal responses never flash a loader
     startProgress();
     const appContent = document.getElementById("app-content");
     let skeletonShown = false;
@@ -343,7 +343,7 @@
       appContent.innerHTML = SKELETON_HTML;
       updateNavHintForSkeleton(targetPath);
       window.scrollTo(0, 0);
-    }, 350);
+    }, 600);
 
     try {
       const result = await fetchPartial(targetPath, controller.signal);

@@ -93,6 +93,14 @@ def get_current_user():
         g._current_user = (None, None)
         return g._current_user
 
+    cached_id = session.get("user_id")
+    if cached_id:
+        try:
+            g._current_user = (int(cached_id), username)
+            return g._current_user
+        except (TypeError, ValueError):
+            pass
+
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT id, username FROM users WHERE username=%s", (username,))

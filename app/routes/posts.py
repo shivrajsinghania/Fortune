@@ -202,9 +202,10 @@ def view_post(post_id: int, owner_id: int):
             JOIN users ON posts.user_id = users.id
             LEFT JOIN profiles ON profiles.user_id = users.id
             WHERE posts.user_id = %s
-            ORDER BY posts.id DESC
+            ORDER BY (posts.id = %s) DESC, posts.id DESC
+            LIMIT 20
             """,
-            (user_id, user_id, user_id, user_id, user_id, owner_id),
+            (user_id, user_id, user_id, user_id, user_id, owner_id, post_id),
         )
         posts = cursor.fetchall()
 

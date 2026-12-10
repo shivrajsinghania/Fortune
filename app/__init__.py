@@ -3,7 +3,7 @@ import json
 import os
 import re
 from cachelib.file import FileSystemCache
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, jsonify, render_template, request, send_from_directory, session
 from flask_session import Session
 from flask_socketio import SocketIO
 from markupsafe import Markup, escape
@@ -119,20 +119,31 @@ def create_app(test_config=None):
                 "realtime_mode": realtime_mode,
             }
 
+        # Partial SPA fragment requests already have the shell & badges mounted
+        if is_partial_request():
+            return {
+                "navbar_profile_pic": session.get("profile_pic") or "/static/default.png",
+                "current_user_id": user_id,
+                "unread_notifications": 0,
+                "unread_messages": 0,
+                "realtime_mode": realtime_mode,
+            }
+
         with get_connection(app) as conn:
             cursor = conn.cursor()
             cursor.execute(
                 """
                 SELECT
                     (SELECT profile_pic FROM profiles WHERE user_id=%s),
-                    (SELECT COUNT(*) FROM notifications WHERE receiver_id=%s AND is_read=0),
-                    (SELECT COUNT(*) FROM messages WHERE receiver_id=%s AND is_read=0)
+                    (SELECT COUNT(*) FROM notifications WHERE receiver_id=%s AND COALESCE(is_read, 0)=0),
+                    (SELECT COUNT(*) FROM messages WHERE receiver_id=%s AND COALESCE(is_read, 0)=0)
                 """,
                 (user_id, user_id, user_id),
             )
             row = cursor.fetchone()
 
         pic = row[0] if (row and row[0]) else "/static/default.png"
+        session["profile_pic"] = pic
         unread_notifications = int(row[1]) if (row and row[1] is not None) else 0
         unread_messages = int(row[2]) if (row and row[2] is not None) else 0
         return {

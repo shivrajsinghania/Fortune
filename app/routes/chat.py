@@ -83,7 +83,6 @@ def send_message():
         return jsonify({"success": False, "error": "receiver_id and message required"}), 400
 
     with get_connection() as conn:
-        _ensure_messages_is_read(conn)
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -114,7 +113,6 @@ def get_messages(user_id: int):
         return jsonify([]), 401
 
     with get_connection() as conn:
-        _ensure_messages_is_read(conn)
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -158,7 +156,6 @@ def send_chat_message(user_id: int):
         return jsonify({"success": False, "error": "message required"}), 400
 
     with get_connection() as conn:
-        _ensure_messages_is_read(conn)
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -191,16 +188,7 @@ def poll_chat_messages(user_id: int):
     after_id = max(0, request.args.get("after_id", 0, type=int) or 0)
 
     with get_connection() as conn:
-        _ensure_messages_is_read(conn)
         cursor = conn.cursor()
-        cursor.execute(
-            """
-            UPDATE messages
-            SET is_read = 1
-            WHERE sender_id = %s AND receiver_id = %s AND COALESCE(is_read, 0) = 0
-            """,
-            (user_id, current_user_id),
-        )
         cursor.execute(
             """
             SELECT id, sender_id, receiver_id, message, COALESCE(is_read, 0), created_at
@@ -215,6 +203,15 @@ def poll_chat_messages(user_id: int):
             (after_id, current_user_id, user_id, user_id, current_user_id),
         )
         rows = cursor.fetchall()
+        if any(row[1] == user_id and not row[4] for row in rows):
+            cursor.execute(
+                """
+                UPDATE messages
+                SET is_read = 1
+                WHERE sender_id = %s AND receiver_id = %s AND COALESCE(is_read, 0) = 0
+                """,
+                (user_id, current_user_id),
+            )
 
     messages = [
         {
@@ -237,7 +234,6 @@ def mark_chat_read(user_id: int):
         return jsonify({"success": False, "error": "login required"}), 401
 
     with get_connection() as conn:
-        _ensure_messages_is_read(conn)
         cursor = conn.cursor()
         cursor.execute(
             """
