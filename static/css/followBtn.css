@@ -1,0 +1,25 @@
+/* ── FOLLOW BUTTON (profile / user_profile page) ────── */
+.follow-btn {
+  width: 100%;
+  height: 40px;
+  background: var(--accent-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--accent-primary-fg);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.follow-btn:hover {
+  opacity: 0.9;
+}
+
+.follow-btn.following {
+  background: var(--bg-subtle);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}

@@ -1,0 +1,9 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="empty-state">
+  <h2>Oops!</h2>
+  <p>{{ message or "The page you requested could not be found." }}</p>
+  <a href="/feed">Go to Feed</a>
+</div>
+{% endblock %}

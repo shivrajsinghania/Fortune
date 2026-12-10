@@ -1,0 +1,43 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="feed-tabs" role="tablist" aria-label="Feed filter">
+  <a href="/feed?tab=for_you"
+     class="feed-tab {% if (active_tab or 'for_you') == 'for_you' %}active{% endif %}"
+     role="tab"
+     aria-selected="{{ 'true' if (active_tab or 'for_you') == 'for_you' else 'false' }}">For You</a>
+  <a href="/feed?tab=following"
+     class="feed-tab {% if active_tab == 'following' %}active{% endif %}"
+     role="tab"
+     aria-selected="{{ 'true' if active_tab == 'following' else 'false' }}">Following</a>
+</div>
+
+{% if active_tag %}
+<div class="tag-filter-bar">
+  <span>Filtering by <strong>#{{ active_tag }}</strong></span>
+  <a href="/feed" class="tag-filter-clear" aria-label="Clear hashtag filter">✕ Clear</a>
+</div>
+{% endif %}
+
+<div class="feed-list" id="feedList"
+     data-tab="{{ active_tab or 'for_you' }}"
+     data-tag="{{ active_tag or '' }}">
+  {% if posts %}
+    {% include "components/feed_items.html" %}
+  {% else %}
+    <div class="empty-state">
+      <h2>{% if active_tag %}No posts for #{{ active_tag }}{% elif active_tab == 'following' %}No posts from people you follow{% else %}Your feed is quiet{% endif %}</h2>
+      <p>{% if active_tag %}Be the first to post with #{{ active_tag }}.{% elif active_tab == 'following' %}Follow builders in your network to see their updates here.{% else %}Share your first post or connect with builders in your network.{% endif %}</p>
+      <a href="/create-post">Create Post</a>
+    </div>
+  {% endif %}
+</div>
+
+{% if has_more %}
+<div id="feedLoadMoreWrap" class="feed-load-more-wrap" data-next-offset="{{ next_offset }}">
+  <button type="button" id="feedLoadMoreBtn" class="feed-load-more-btn" onclick="loadMoreFeedPosts()">
+    Load more posts
+  </button>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+<div id="spa-meta"
+     data-page="{{ current_page or '' }}"
+     data-title="{{ page_title or 'Fortune' }}"
+     data-navbar="{{ '1' if show_navbar|default(true) else '0' }}"
+     data-bottom-nav="{{ '1' if show_bottom_nav|default(true) else '0' }}"
+     data-user-id="{{ current_user_id or '' }}"
+     data-profile-pic="{{ navbar_profile_pic or '/static/default.png' }}"
+     hidden></div>
+{% block content %}{% endblock %}

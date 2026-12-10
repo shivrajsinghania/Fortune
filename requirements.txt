@@ -1,0 +1,9 @@
+Flask
+psycopg2-binary
+cloudinary
+Werkzeug
+gunicorn
+flask-socketio
+Flask-Session
+python-dotenv
+simple-websocket

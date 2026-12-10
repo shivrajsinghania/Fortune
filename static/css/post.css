@@ -1,0 +1,495 @@
+/* ===== FEED & POST CARDS (Cursor/Vercel Dark & Light) ===== */
+.feed-list {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 4px 0;
+}
+
+.feed-tabs {
+  position: sticky;
+  top: 56px;
+  z-index: 900;
+  display: flex;
+  background: var(--glass-bg);
+  border-bottom: 1px solid var(--border-subtle);
+  max-width: 600px;
+  margin: 0 auto 8px;
+}
+
+@media (min-width: 1025px) {
+  .feed-tabs {
+    top: 0;
+  }
+}
+
+.feed-tab {
+  flex: 1;
+  text-align: center;
+  padding: 12px 10px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.feed-tab:hover {
+  color: var(--text-primary);
+}
+
+.feed-tab.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+.tag-filter-bar {
+  max-width: 600px;
+  margin: 6px auto 10px;
+  padding: 8px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tag-filter-clear {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.feed,
+.total-post {
+  margin: 10px 8px;
+  padding: 14px;
+  background: var(--bg-elevated);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.15s ease;
+}
+
+.feed[data-post-url] {
+  cursor: pointer;
+}
+
+.feed[data-post-url]:hover {
+  border-color: var(--border-strong);
+}
+
+.view-post-container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 10px;
+}
+
+.post-caption {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.post-caption.text-only-caption {
+  font-size: 15px;
+  line-height: 1.55;
+  padding: 4px 0 6px;
+}
+
+.mention-link,
+.hashtag-link {
+  color: var(--accent-blue);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.mention-link:hover,
+.hashtag-link:hover {
+  text-decoration: underline;
+}
+
+/* ===== POST HEADER ===== */
+.post-user {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.post-user-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.post-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-subtle);
+}
+
+.username-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.username-link:hover {
+  text-decoration: underline;
+}
+
+.post-follow-btn {
+  min-width: 78px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.post-follow-btn.following {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.post-follow-btn.view-btn {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+/* ===== MEDIA & CAROUSEL ===== */
+.image-wrapper {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  min-height: 180px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  user-select: none;
+}
+
+.image-wrapper.media-broken {
+  min-height: 90px;
+}
+
+.broken-media-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 110px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.image-skeleton {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--shimmer-a) 25%, var(--shimmer-b) 50%, var(--shimmer-a) 75%);
+  background-size: 200% 100%;
+  animation: skeletonMove 1.1s infinite;
+}
+
+.image-wrapper img {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.image-wrapper.loaded img {
+  opacity: 1;
+}
+
+.image-wrapper.loaded .image-skeleton {
+  display: none;
+}
+
+@keyframes skeletonMove {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.post-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.carousel-track {
+  display: flex;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+.carousel-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(9, 9, 11, 0.72);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+
+.carousel-nav.prev { left: 8px; }
+.carousel-nav.next { right: 8px; }
+
+.carousel-dots {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  z-index: 4;
+}
+
+.carousel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+
+.carousel-dot.active {
+  background: #fff;
+  transform: scale(1.2);
+}
+
+.double-tap-heart {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.double-tap-heart svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--accent-like);
+}
+
+.double-tap-heart.animate {
+  animation: doubleTapBurst 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes doubleTapBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  28% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); }
+}
+
+/* ===== ENGAGEMENT BAR ===== */
+.actions-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.left-actions,
+.right-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.like-btn,
+.comment-btn,
+.repost-btn,
+.bookmark-btn,
+.share-post-btn,
+.delete-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.12s ease, background 0.12s ease, transform 0.12s ease;
+}
+
+.like-btn:hover,
+.comment-btn:hover,
+.repost-btn:hover,
+.bookmark-btn:hover,
+.share-post-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.heart,
+.comment-icon,
+.action-icon,
+.delete-icon {
+  width: 18px;
+  height: 18px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.like-count,
+.comment-count,
+.repost-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: -4px;
+  min-width: 10px;
+}
+
+.like-btn.liked {
+  color: var(--accent-like);
+}
+
+.like-btn.liked .heart {
+  fill: var(--accent-like);
+  stroke: var(--accent-like);
+}
+
+.like-btn.pop .heart {
+  animation: likePop 0.22s ease;
+}
+
+@keyframes likePop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.repost-btn.reposted {
+  color: var(--accent-teal);
+}
+
+.bookmark-btn.bookmarked {
+  color: var(--accent-bookmark);
+}
+
+.bookmark-btn.bookmarked .action-icon {
+  fill: var(--accent-bookmark);
+}
+
+.delete-btn:hover {
+  color: var(--accent-like);
+}
+
+.post-footer-meta {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.post-detail-link {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.post-detail-link:hover {
+  color: var(--text-primary);
+}
+
+/* ===== DELETE LOADER ===== */
+.delete-loader {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10000;
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.2s ease;
+}
+
+.delete-loader.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.delete-box {
+  width: 240px;
+  padding: 22px 18px;
+  border-radius: 14px;
+  text-align: center;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-modal);
+}
+
+.delete-spinner {
+  width: 38px;
+  height: 38px;
+  margin: auto;
+  border-radius: 50%;
+  border: 3px solid var(--border-subtle);
+  border-top: 3px solid var(--accent-like);
+  animation: deleteSpin 0.7s linear infinite;
+}
+
+.delete-box h3 {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.delete-box p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+@keyframes deleteSpin {
+  to { transform: rotate(360deg); }
+}
+
+.feed.removing,
+.total-post.removing {
+  animation: removePost 0.25s ease forwards;
+}
+
+@keyframes removePost {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.95); }
+}

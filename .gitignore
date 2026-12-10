@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.db
+.flask_session/
+flask_session/
+flask_session_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+static/uploads/
+.vercel/

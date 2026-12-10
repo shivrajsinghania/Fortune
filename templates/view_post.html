@@ -1,0 +1,25 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="view-post-container">
+  <div style="display:flex; align-items:center; gap:10px; margin:6px 0 12px;">
+    <button type="button" class="nav-btn" onclick="history.back()" aria-label="Back">←</button>
+    <span style="font-weight:600; font-size:16px;">Posts</span>
+  </div>
+
+  {% if posts %}
+    {% for post in posts %}
+    <div class="total-post {% if post[0] == current_id %}active{% endif %}" id="post-{{ post[0] }}">
+      {% set show_delete = (post[1] == user_id) %}
+      {% include "components/post.html" %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <h2>Post not found</h2>
+      <p>This post may have been removed.</p>
+      <a href="/feed">Back to Feed</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

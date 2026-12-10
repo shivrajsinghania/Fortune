@@ -1,0 +1,6 @@
+{% for post in posts %}
+<article class="feed" id="post-{{ post[0] }}" data-post-url="/post/{{ post[0] }}/{{ post[1] }}" onclick="handlePostCardClick(event, '/post/{{ post[0] }}/{{ post[1] }}')">
+  {% set show_delete = (post[1] == user_id) %}
+  {% include "components/post.html" %}
+</article>
+{% endfor %}

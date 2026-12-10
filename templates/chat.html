@@ -1,0 +1,31 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="chat-app"
+     id="chatApp"
+     data-current-user-id="{{ current_user_id }}"
+     data-other-user-id="{{ other_user_id }}">
+  <div class="chat-header">
+    <button type="button" class="chat-back-btn" onclick="history.back()" aria-label="Back">←</button>
+    {% if other_profile_pic %}
+      <img src="{{ other_profile_pic }}" loading="lazy" class="avatar" alt="{{ other_username }}">
+    {% else %}
+      <div class="avatar">{{ other_username[0].upper() }}</div>
+    {% endif %}
+
+    <div class="user-info">
+      <h2>
+        <a href="/user/{{ other_username }}" class="username-link">{{ other_username }}</a>
+      </h2>
+      <p id="typingIndicator" class="chat-status" data-default-status="Active now">Active now</p>
+    </div>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="input-area">
+    <input type="text" id="messageInput" placeholder="Type message..." autocomplete="off">
+    <button type="button" onclick="sendMessage()" aria-label="Send message">➤</button>
+  </div>
+</div>
+{% endblock %}

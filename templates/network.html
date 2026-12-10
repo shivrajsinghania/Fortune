@@ -1,0 +1,82 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="network-page">
+  <div class="network-header">
+    <div>
+      <h2>Network</h2>
+      <p>Build connections. Create opportunities.</p>
+    </div>
+    <button type="button" class="new-chat-btn" onclick="document.getElementById('networkSearchInput').focus()" aria-label="Search builders">
+      +
+    </button>
+  </div>
+
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="M20 20L17 17"></path>
+    </svg>
+    <input id="networkSearchInput" type="text" placeholder="Search builders by username...">
+  </div>
+
+  <div class="chat-list">
+    {% if users %}
+      {% for user in users %}
+      <a href="/chat/{{ user[0] }}" class="chat-card" data-username="{{ user[1] }}">
+        {% if user[2] %}
+          <img src="{{ user[2] }}" loading="lazy" class="avatar" alt="{{ user[1] }}">
+        {% else %}
+          <div class="avatar">{{ user[1][0].upper() }}</div>
+        {% endif %}
+
+        <div class="chat-info">
+          <div class="chat-top">
+            <span class="username">{{ user[1] }}</span>
+            <span class="status">message</span>
+          </div>
+          <div class="chat-bottom">
+            <p>Start conversation</p>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state" style="margin-top: 24px;">
+        <h2>No other builders yet</h2>
+        <p>Invite a friend or create another account to start messaging and connecting.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if users %}
+  <div class="suggested-section">
+    <div class="section-title">
+      <h3>Suggested Connections</h3>
+      <a href="/feed">Back to Feed</a>
+    </div>
+
+    <div class="suggested-list">
+      {% for user in users[:6] %}
+      <div class="suggested-card">
+        {% if user[2] %}
+          <img src="{{ user[2] }}" class="avatar" alt="{{ user[1] }}">
+        {% else %}
+          <div class="avatar">{{ user[1][0].upper() }}</div>
+        {% endif %}
+        <h4><a href="/user/{{ user[1] }}" class="username-link">{{ user[1] }}</a></h4>
+        <span>Builder</span>
+        <button
+          type="button"
+          class="{% if user[3] %}following{% endif %}"
+          data-user-id="{{ user[0] }}"
+          onclick="toggleFollow({{ user[0] }}, this)">
+          {% if user[3] %}<span class="bolt">⚡</span> Following{% else %}Follow{% endif %}
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

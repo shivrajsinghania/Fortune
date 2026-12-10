@@ -1,0 +1,62 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="create-post-page">
+  <div class="topbar">
+    <button type="button" class="close-post-btn" onclick="goBackCreatePost()" aria-label="Close">✕</button>
+    <span class="topbar-title">Create Post</span>
+    <button type="button" class="post-btn" onclick="submitPost()">Post</button>
+  </div>
+
+  <form id="postForm" enctype="multipart/form-data">
+    <input type="file" id="imageInput" name="images" accept="image/*" multiple hidden onchange="handleImageSelect(event)">
+
+    <label for="imageInput" class="upload-placeholder" id="uploadPlaceholder">
+      <svg viewBox="0 0 24 24" class="upload-icon">
+        <path d="M12 16V4"/>
+        <path d="M7 9L12 4L17 9"/>
+        <path d="M5 20H19"/>
+      </svg>
+      <span class="upload-title">Add Photos (optional, up to 5)</span>
+      <span class="upload-sub">Tap to choose images — or write a text-only post below</span>
+    </label>
+
+    <div class="preview-wrap" id="previewWrap">
+      <img id="postPreviewImg" src="" alt="Preview">
+      <button type="button" class="change-btn" onclick="document.getElementById('imageInput').click()">
+        + Add / Replace
+      </button>
+    </div>
+
+    <div class="thumb-strip" id="thumbStrip"></div>
+
+    <div class="fit-row" id="fitRow">
+      <button type="button" class="fit-btn active" onclick="setFit('cover', this)">Cover</button>
+      <button type="button" class="fit-btn" onclick="setFit('contain', this)">Full Image</button>
+    </div>
+    <input type="hidden" id="fitType" name="fit_type" value="cover">
+
+    <div class="filter-row" id="filterRow" aria-label="Image filters">
+      <button type="button" class="filter-chip active" data-filter="original" onclick="setImageFilter('original', this)">Original</button>
+      <button type="button" class="filter-chip" data-filter="bw" onclick="setImageFilter('bw', this)">B&amp;W</button>
+      <button type="button" class="filter-chip" data-filter="warm" onclick="setImageFilter('warm', this)">Warm</button>
+      <button type="button" class="filter-chip" data-filter="cool" onclick="setImageFilter('cool', this)">Cool</button>
+      <button type="button" class="filter-chip" data-filter="vivid" onclick="setImageFilter('vivid', this)">Vivid</button>
+      <button type="button" class="filter-chip" data-filter="fade" onclick="setImageFilter('fade', this)">Fade</button>
+    </div>
+
+    <textarea name="caption" id="caption" placeholder="Share an update, idea, or #hashtag..." rows="4"></textarea>
+  </form>
+</div>
+
+<div id="postLoader" class="post-loader">
+  <div class="loader-box">
+    <div class="loader-icon">⬆</div>
+    <h3 id="postLoaderTitle">Creating Post</h3>
+    <p id="postLoaderText">Uploading your image...</p>
+    <div class="progress-track">
+      <div class="progress-bar"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

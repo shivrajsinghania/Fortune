@@ -1,0 +1,25 @@
+<div id="commentModal" class="modal" onclick="outsideClick(event)">
+      <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <div class="drag-handle"></div>
+          <button class="modal-close-btn" onclick="closeComments()" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+          <h2>Comments</h2>
+        </div>
+        
+        <div id="commentsList"></div>
+
+        <div id="replyIndicator" class="reply-indicator" style="display:none;">
+          <span id="replyIndicatorText"></span>
+          <button type="button" class="reply-cancel-btn" onclick="clearReplyTarget()" aria-label="Cancel reply">✕</button>
+        </div>
+
+        <div class="comment-input">
+          <input type="text" id="commentText" placeholder="Write a comment...">
+          <button onclick="sendComment()">Send</button>
+        </div>
+      </div>
+    </div>

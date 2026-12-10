@@ -1,0 +1,54 @@
+<div id="editModal" class="modal" onclick="closeEditModal()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="drag-bar"></div>
+    <div class="edit-modal-header">
+      <h2>Edit Profile</h2>
+      <button type="button" class="edit-close-btn" onclick="closeEditModal()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="preview">
+      <img id="previewImg" src="/static/default.png" class="circle" alt="Preview">
+    </div>
+
+    <div class="modal-body">
+      <form id="editForm">
+        <div class="input-group">
+          <label>Name</label>
+          <input type="text" name="name" placeholder="Enter your name" value="">
+        </div>
+
+        <div class="input-group">
+          <label>Bio</label>
+          <input type="text" name="bio" placeholder="Write bio..." value="">
+        </div>
+
+        <div class="input-group">
+          <label>Website / Link</label>
+          <input type="text" name="links" placeholder="Add links" value="">
+        </div>
+
+        <div class="input-group">
+          <label>Profile Shape</label>
+          <select name="shape" onchange="updatePreviewShape(this.value)">
+            <option value="circle">Circle</option>
+            <option value="square">Square</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label>Fit Type</label>
+          <select name="fit_type">
+            <option value="cover">Crop</option>
+            <option value="contain">Full</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label>Upload Profile Picture</label>
+          <input type="file" name="profile_pic" accept="image/*" onchange="previewImage(event)">
+        </div>
+        <button type="submit">Update Profile</button>
+      </form>
+    </div>
+  </div>
+</div>

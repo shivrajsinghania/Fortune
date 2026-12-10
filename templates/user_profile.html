@@ -1,0 +1,92 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div id="profilePageRoot" data-profile-user-id="{{ user_id }}">
+  <div class="profile-main">
+    <div class="profile-card">
+      {% if profile %}
+        {% if profile[5] and (profile[5].startswith('http') or profile[5].startswith('/')) %}
+          <img
+            src="{{ profile[5] }}"
+            class="{{ profile[6] if profile[6] else 'circle' }}"
+            style="object-fit: {{ profile[8] or 'cover' }}"
+            alt="{{ profile[2] or profile_username }}"
+          >
+        {% else %}
+          <img src="/static/default.png" class="circle" alt="{{ profile_username }}">
+        {% endif %}
+
+        <div class="name">{{ profile[2] or ('@' + profile_username) }}</div>
+        <div class="bio">{{ profile[3] or '' }}</div>
+
+        {% if profile[4] %}
+          <a href="{{ profile[4] if profile[4].startswith('http') else 'https://' + profile[4] }}" target="_blank" class="website">
+            ↗ {{ profile[4] }}
+          </a>
+        {% endif %}
+      {% else %}
+        <img src="/static/default.png" class="circle" alt="{{ profile_username }}">
+        <div class="name">@{{ profile_username }}</div>
+        <p class="bio" style="margin-top:8px;">No profile yet!</p>
+      {% endif %}
+
+      <div class="profile-mid">
+        <div class="actions">
+          <button
+            type="button"
+            id="followBtn"
+            data-user-id="{{ user_id }}"
+            data-follows-me="{{ 1 if follows_me else 0 }}"
+            class="follow-btn {% if is_following %}following{% endif %}"
+            onclick="toggleFollow({{ user_id }}, this)">
+            <span class="follow-text">
+              {% if is_following %}
+                <span class="bolt">⚡</span> Following
+              {% elif follows_me %}
+                Follow Back
+              {% else %}
+                Follow
+              {% endif %}
+            </span>
+          </button>
+          <a href="/chat/{{ user_id }}" class="btn secondary">Message</a>
+        </div>
+
+        <div class="neon-divider"></div>
+
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-num">{{ post_count }}</span>
+            <span class="stat-label">Posts</span>
+          </div>
+          <div class="stat" onclick="openConnections('followers')">
+            <span class="stat-num" id="followers-count">{{ followers_count }}</span>
+            <span class="stat-label">Followers</span>
+          </div>
+          <div class="stat" onclick="openConnections('following')">
+            <span class="stat-num">{{ following_count }}</span>
+            <span class="stat-label">Following</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="posts-label">Posts</div>
+      {% if posts %}
+        <div class="posts">
+          {% for post in posts %}
+          <a href="/post/{{ post[0] }}/{{ user_id }}" class="post-item">
+            {% if post[2] %}
+              <img src="{{ post[2] }}" loading="lazy" decoding="async" alt="{{ post[4] or 'Post' }}" onerror="this.style.display='none'">
+            {% else %}
+              <div class="text-post-thumb">{{ (post[4] or 'Text post')[:90] }}</div>
+            {% endif %}
+          </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="bio" style="margin-top: 12px;">No posts yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

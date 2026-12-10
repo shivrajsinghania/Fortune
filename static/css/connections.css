@@ -1,0 +1,180 @@
+/* ── CONNECTIONS MODAL (Desktop centered dialog / Mobile bottom sheet) ── */
+.conn-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 9999;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.conn-modal.open {
+  display: flex;
+}
+
+.conn-sheet {
+  width: 100%;
+  height: 82dvh;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: var(--shadow-modal);
+}
+
+@media (min-width: 768px) {
+  .conn-modal {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .conn-sheet {
+    max-width: 460px;
+    height: min(72vh, 560px);
+    border-radius: 16px;
+  }
+
+  .conn-handle {
+    display: none;
+  }
+}
+
+.conn-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--border-strong);
+  border-radius: 2px;
+  margin: 10px auto 0;
+  flex-shrink: 0;
+}
+
+.conn-header {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.conn-tab {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-block;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 14px 12px;
+  margin-bottom: -1px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.conn-tab:hover {
+  color: var(--text-primary);
+}
+
+.conn-tab.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+.conn-close {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.conn-close:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.conn-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+  overscroll-behavior: contain;
+}
+
+.conn-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  transition: background 0.15s;
+}
+
+.conn-user:hover {
+  background: var(--bg-subtle);
+}
+
+.conn-user-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.conn-user-left img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-subtle);
+}
+
+.conn-username {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.conn-follow-btn {
+  all: unset;
+  box-sizing: border-box;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+  border: 1px solid var(--border-subtle);
+}
+
+.conn-follow-btn.following {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.conn-follow-btn.follow-back {
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+}
+
+.conn-empty,
+.conn-loading {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 40px 20px;
+}

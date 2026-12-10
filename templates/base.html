@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ page_title or 'Fortune' }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function(){
+      var pref = localStorage.getItem('fortune_theme') || 'dark';
+      var resolved = pref === 'system'
+        ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+        : pref;
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.themePref = pref;
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/post.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/comment_modal.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/connections.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/edit_profile_modal.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/followBtn.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/network.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/growth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/create_post.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+</head>
+<body class="{% if show_bottom_nav|default(true) %}has-bottom-nav{% endif %}">
+
+  <div id="spaProgress" class="spa-progress"></div>
+
+  <div id="appNavbar" class="{% if not show_navbar|default(true) %}is-hidden{% endif %}">
+    {% include "components/navbar.html" %}
+  </div>
+
+  <div class="app-shell">
+    <!-- Left Sidebar (Tablet compact rail / Desktop full sidebar) -->
+    <aside id="desktopSidebar" class="desktop-sidebar" aria-label="Primary navigation">
+      <div>
+        <a href="/feed" class="sidebar-brand" onclick="navigate(event, '/feed')">
+          <div class="logo-dot"></div>
+          <span class="logo-text">Fortune</span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="/feed" data-nav-tab="feed" onclick="navigate(event, '/feed')" class="sidebar-link {% if current_page == 'feed' %}active{% endif %}" title="Feed">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3L21 10.5"/>
+              <path d="M5.5 9.5V20H18.5V9.5"/>
+              <path d="M9 14H15"/>
+            </svg>
+            <span class="sidebar-label">Feed</span>
+          </a>
+
+          <a href="/growth" data-nav-tab="growth" onclick="navigate(event, '/growth')" class="sidebar-link {% if current_page == 'growth' %}active{% endif %}" title="Growth">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 16L9 11L13 15L20 8"/>
+              <path d="M20 8V13"/>
+              <path d="M20 8H15"/>
+            </svg>
+            <span class="sidebar-label">Growth</span>
+          </a>
+
+          <a href="/network" data-nav-tab="network" onclick="navigate(event, '/network')" class="sidebar-link {% if current_page == 'network' %}active{% endif %}" title="Network">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="12" r="2"/>
+              <circle cx="18" cy="7" r="2"/>
+              <circle cx="18" cy="17" r="2"/>
+              <path d="M8 12H16"/>
+              <path d="M16.5 8.5L16.5 15.5"/>
+            </svg>
+            <span class="sidebar-label">Network</span>
+            <span id="sidebarDmBadge" class="nav-badge is-empty"></span>
+          </a>
+
+          <a href="/notifications" data-nav-tab="notifications" onclick="navigate(event, '/notifications')" class="sidebar-link {% if current_page == 'notifications' %}active{% endif %}" title="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 006 8C6 15 3 17 3 17H21S18 15 18 8"/>
+              <path d="M13.73 21A2 2 0 0110.27 21"/>
+            </svg>
+            <span class="sidebar-label">Notifications</span>
+            <span id="sidebarNotifBadge" class="nav-badge is-empty"></span>
+          </a>
+
+          <a href="/profile" data-nav-tab="profile" onclick="navigate(event, '/profile')" class="sidebar-link {% if current_page == 'profile' %}active{% endif %}" title="Profile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="3.5"/>
+              <path d="M5 19C6.5 16.5 9 15 12 15C15 15 17.5 16.5 19 19"/>
+            </svg>
+            <span class="sidebar-label">Profile</span>
+          </a>
+        </nav>
+
+        <a href="/create-post" data-nav-tab="create_post" onclick="navigate(event, '/create-post')" class="sidebar-create-btn" title="Create Post">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 5V19M5 12H19"/>
+          </svg>
+          <span class="sidebar-label">Create Post</span>
+        </a>
+      </div>
+
+      <div class="sidebar-footer">
+        <a href="/profile" onclick="navigate(event, '/profile')" class="sidebar-profile-pill" title="Your Profile">
+          <img id="sidebarAvatar" src="{{ navbar_profile_pic or '/static/default.png' }}" loading="lazy" alt="Profile">
+          <div class="sidebar-profile-meta">
+            <span class="sidebar-profile-name">My Profile</span>
+            <span class="sidebar-profile-sub">View &amp; Saved</span>
+          </div>
+        </a>
+        <button type="button" class="sidebar-link" onclick="openSettingsModal()" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="sidebar-label">Settings</span>
+        </button>
+        <button type="button" class="sidebar-logout-btn" onclick="confirmLogout()" title="Logout">
+          <span>⏻</span>
+          <span class="sidebar-label">Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Main Column -->
+    <main id="app-content">
+      <div id="spa-meta"
+           data-page="{{ current_page or '' }}"
+           data-title="{{ page_title or 'Fortune' }}"
+           data-navbar="{{ '1' if show_navbar|default(true) else '0' }}"
+           data-bottom-nav="{{ '1' if show_bottom_nav|default(true) else '0' }}"
+           data-user-id="{{ current_user_id or '' }}"
+           data-profile-pic="{{ navbar_profile_pic or '/static/default.png' }}"
+           hidden></div>
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- Right Discovery Sidebar (Desktop > 1024px) -->
+    <aside id="rightSidebar" class="right-sidebar" aria-label="Discovery">
+      <div class="discovery-search-wrap">
+        <div class="discovery-search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20L17 17"></path>
+          </svg>
+          <input id="globalSearchInput" type="search" placeholder="Search builders, posts, #tags..." autocomplete="off">
+        </div>
+        <div id="globalSearchResults" class="search-dropdown"></div>
+      </div>
+
+      <div class="discovery-card">
+        <div class="discovery-card-title">Suggested Builders to Follow</div>
+        <div id="suggestedBuildersList" class="discovery-builders">
+          <p class="search-empty">Loading builders…</p>
+        </div>
+      </div>
+
+      <div class="discovery-card">
+        <div class="discovery-card-title">Trending Hashtags</div>
+        <div id="trendingHashtagsList" class="discovery-hashtags">
+          <span class="search-empty">Loading trends…</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <div id="appBottomNav" class="{% if not show_bottom_nav|default(true) %}is-hidden{% endif %}">
+    {% include "components/navigation.html" %}
+  </div>
+
+  <!-- Global Modals & Overlays -->
+  {% include "components/notifications_overlay.html" %}
+  {% include "components/comment_modal.html" %}
+  {% include "components/connections_modal.html" %}
+  {% include "components/edit_profile_modal.html" %}
+
+  <div id="settingsModal" class="modal" onclick="closeSettingsModal()">
+    <div class="settings-dialog" onclick="event.stopPropagation()">
+      <div class="settings-header">
+        <h2>Appearance &amp; Settings</h2>
+        <button type="button" class="settings-close-btn" onclick="closeSettingsModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="settings-section-label">Theme</div>
+      <div class="theme-segmented" role="group" aria-label="Theme">
+        <button type="button" class="theme-opt-btn" data-theme-choice="dark" onclick="setAppTheme('dark')">Dark</button>
+        <button type="button" class="theme-opt-btn" data-theme-choice="light" onclick="setAppTheme('light')">Light</button>
+        <button type="button" class="theme-opt-btn" data-theme-choice="system" onclick="setAppTheme('system')">System</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal" onclick="window._resolveConfirm && window._resolveConfirm(false)">
+    <div class="confirm-dialog" onclick="event.stopPropagation()">
+      <h3 id="confirmTitle" class="confirm-title">Confirm</h3>
+      <p id="confirmMessage" class="confirm-message">Are you sure?</p>
+      <div class="confirm-actions">
+        <button type="button" id="confirmCancelBtn" class="confirm-btn-cancel" onclick="window._resolveConfirm && window._resolveConfirm(false)">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="confirm-btn-ok" onclick="window._resolveConfirm && window._resolveConfirm(true)">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteLoader" class="delete-loader">
+    <div class="delete-box">
+      <div class="delete-spinner"></div>
+      <h3 id="deleteTitle">Deleting Post</h3>
+      <p id="deleteText">Removing your post...</p>
+    </div>
+  </div>
+
+  <div id="uploadLoader" class="upload-loader">
+    <div class="loader-box">
+      <div class="spinner-ring"></div>
+      <h3 id="loaderTitle">Updating Profile</h3>
+      <p id="loaderSub">Please wait a moment…</p>
+    </div>
+  </div>
+
+  <form id="logoutForm" action="/logout" method="post" style="display:none;"></form>
+  <div id="logoutOverlay" class="logout-overlay">
+    <div class="logout-box">
+      <div class="logout-rings">
+        <div class="logout-ring r1"></div>
+        <div class="logout-ring r2"></div>
+        <div class="logout-ring r3"></div>
+        <div class="logout-icon">⏻</div>
+      </div>
+      <p class="logout-msg" id="logoutMsg">Logging out…</p>
+      <p class="logout-sub">See you soon!</p>
+    </div>
+  </div>
+
+  <script>
+    window.currentUserId = {{ current_user_id or 0 }};
+    window.currentProfilePic = "{{ navbar_profile_pic or '/static/default.png' }}";
+    window.FORTUNE_REALTIME_MODE = "{{ realtime_mode or 'socketio' }}";
+  </script>
+  {% if realtime_mode != 'polling' %}
+  <script defer src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  {% endif %}
+  <script defer src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/router.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/follow.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/post.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/comment_modal.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/connections_modal.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/edit_profile_modal.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/chat.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/growth.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/create_post.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/profile.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/network.js') }}"></script>
+</body>
+</html>

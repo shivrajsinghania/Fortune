@@ -1,0 +1,128 @@
+{% extends "partial_base.html" if is_partial else "base.html" %}
+
+{% block content %}
+<div class="growth-page" id="growthPageRoot">
+  <section class="hero-section">
+    <div>
+      <h1>Welcome back, {{ username }} 👋</h1>
+      <p>Your content, network and opportunities are growing.</p>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Total Posts</span>
+      <h2>{{ post_count|default(0) }}</h2>
+      <small>Published on Fortune</small>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Followers</span>
+      <h2>{{ followers_count|default(0) }}</h2>
+      <small>People following you</small>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Connections</span>
+      <h2>{{ mutual_connections|default(0) }}</h2>
+      <small>Mutual network</small>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Profile Views</span>
+      <h2>{{ profile_views_count|default(0) }}</h2>
+      <small>Recent profile visits</small>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Likes Received</span>
+      <h2>{{ total_likes_received|default(0) }}</h2>
+      <small>Across all posts</small>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Comments Received</span>
+      <h2>{{ total_comments_received|default(0) }}</h2>
+      <small>Community engagement</small>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <h3>Analytics Trend</h3>
+      <div class="growth-range-toggle" role="group" aria-label="Analytics date range" style="display:flex; gap:8px;">
+        <button type="button"
+                class="growth-range-btn is-active"
+                data-days="7"
+                style="padding:6px 12px; border-radius:999px; border:1px solid rgba(0,255,204,0.35); background:rgba(0,255,204,0.16); color:#00ffcc; font-size:12px; font-weight:600; cursor:pointer;">7d</button>
+        <button type="button"
+                class="growth-range-btn"
+                data-days="30"
+                style="padding:6px 12px; border-radius:999px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.05); color:#94a3b8; font-size:12px; font-weight:600; cursor:pointer;">30d</button>
+      </div>
+    </div>
+
+    <div class="performance-card" style="display:block; padding:18px;">
+      <div style="position:relative; width:100%; height:240px;">
+        <canvas id="growthChart"></canvas>
+      </div>
+      <p id="growthChartStatus" style="margin:10px 0 0; font-size:12px; color:#94a3b8; text-align:center; display:none;"></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <h3>This Week</h3>
+      <a href="/profile" onclick="navigate(event, '/profile')">View Profile</a>
+    </div>
+
+    <div class="performance-card">
+      <div class="performance-item">
+        <h2>{{ post_count|default(0) }}</h2>
+        <p>Posts Shared</p>
+      </div>
+
+      <div class="performance-item">
+        <h2>{{ followers_count|default(0) }}</h2>
+        <p>Followers</p>
+      </div>
+
+      <div class="performance-item">
+        <h2>{{ mutual_connections|default(0) }}</h2>
+        <p>Mutuals</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <h3>Creator Insights</h3>
+    </div>
+
+    <div class="insight-list">
+      <div class="insight-card">
+        <div class="insight-dot"></div>
+        <p>Share consistent updates on your projects to grow your follower reach.</p>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-dot"></div>
+        <p>Connect with other builders in Network to unlock direct conversations.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <h3>Quick Actions</h3>
+    </div>
+
+    <div class="action-grid">
+      <a href="/create-post" onclick="navigate(event, '/create-post')" class="action-btn">Create Post</a>
+      <a href="/network" onclick="navigate(event, '/network')" class="action-btn">Grow Network</a>
+      <a href="/feed" onclick="navigate(event, '/feed')" class="action-btn">Browse Feed</a>
+      <a href="/profile?edit=1" onclick="navigate(event, '/profile?edit=1')" class="action-btn">Edit Profile</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
