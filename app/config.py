@@ -13,7 +13,9 @@ class Config:
     BASE_DIR = BASE_DIR
     SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-fortune-secret-key-change-in-prod"
     DATABASE_URL = os.environ.get("DATABASE_URL")
-    SQLITE_PATH = os.environ.get("SQLITE_PATH") or os.path.join(BASE_DIR, "fortune.db")
+    SQLITE_PATH = os.environ.get("SQLITE_PATH") or (
+        "/tmp/fortune.db" if IS_VERCEL else os.path.join(BASE_DIR, "fortune.db")
+    )
     FORCE_SQLITE = os.environ.get("FORCE_SQLITE", "").lower() in ("1", "true", "yes")
 
     SESSION_TYPE = None if IS_VERCEL else "filesystem"

@@ -6,7 +6,7 @@ import sys
 # module `"app"`, it shadows the `app/` package in `sys.modules`. Load the
 # `app/` package explicitly so `from app import ...` resolves to `app/__init__.py`.
 _pkg_init = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", "__init__.py")
-if __name__ == "app" and not hasattr(sys.modules.get("app"), "__path__"):
+if not hasattr(sys.modules.get("app"), "__path__"):
     _spec = importlib.util.spec_from_file_location(
         "app",
         _pkg_init,
