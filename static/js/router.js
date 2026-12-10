@@ -293,9 +293,22 @@
 
   function scheduleIdlePrefetch() {
     const run = () => {
-      ["/feed", "/feed?tab=following", "/growth", "/network", "/profile", "/notifications", "/create-post"].forEach((tabPath) => {
+      ["/feed", "/feed?tab=following", "/growth", "/network", "/profile", "/profile?tab=saved", "/notifications", "/create-post"].forEach((tabPath) => {
         if (tabPath !== currentPath) prefetchRoute(tabPath);
       });
+      const content = document.getElementById("app-content");
+      if (content) {
+        const links = Array.from(content.querySelectorAll("a[href^='/post/'], a[href^='/user/']"));
+        const seen = new Set();
+        for (const link of links) {
+          const href = link.getAttribute("href");
+          if (href && !seen.has(href)) {
+            seen.add(href);
+            prefetchRoute(href);
+            if (seen.size >= 4) break;
+          }
+        }
+      }
     };
     if (typeof window.requestIdleCallback === "function") {
       window.requestIdleCallback(run, { timeout: 1200 });
@@ -716,6 +729,11 @@
     }
 
     document.addEventListener("pointerenter", (e) => {
+      const link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (link) prefetchRoute(link.getAttribute("href"));
+    }, { capture: true, passive: true });
+
+    document.addEventListener("touchstart", (e) => {
       const link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
       if (link) prefetchRoute(link.getAttribute("href"));
     }, { capture: true, passive: true });

@@ -179,10 +179,14 @@
   position: relative;
   overflow: hidden;
   background: var(--bg-subtle);
-  min-height: 180px;
+  min-height: 160px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   user-select: none;
+}
+
+.image-wrapper.loaded {
+  min-height: 0;
 }
 
 .image-wrapper.media-broken {
@@ -267,7 +271,11 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  align-items: center;
   gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
   z-index: 4;
 }
 

@@ -16,7 +16,7 @@ html[data-theme="dark"] {
   --accent-blue: #3b82f6;
   --accent-like: #f43f5e;
   --accent-bookmark: #f59e0b;
-  --glass-bg: rgba(9, 9, 11, 0.96);
+  --glass-bg: #09090b;
   --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.65);
   --shimmer-a: rgba(255, 255, 255, 0.03);
   --shimmer-b: rgba(255, 255, 255, 0.08);
@@ -39,7 +39,7 @@ html[data-theme="light"] {
   --accent-blue: #2563eb;
   --accent-like: #e11d48;
   --accent-bookmark: #d97706;
-  --glass-bg: rgba(255, 255, 255, 0.96);
+  --glass-bg: #fafafa;
   --shadow-modal: 0 20px 50px rgba(0, 0, 0, 0.14);
   --shimmer-a: rgba(0, 0, 0, 0.04);
   --shimmer-b: rgba(0, 0, 0, 0.09);
@@ -57,8 +57,14 @@ html, body {
   min-height: 100%;
   background: var(--bg-primary);
   color: var(--text-primary);
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a, button {
+  touch-action: manipulation;
 }
 
 body.modal-open {
@@ -107,10 +113,11 @@ body.has-bottom-nav #app-content {
   position: sticky;
   top: 0;
   z-index: 1000;
+  height: 56px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 16px;
+  padding: 0 16px;
   background: var(--glass-bg);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -702,7 +709,7 @@ body.has-bottom-nav #app-content {
 /* ── TOAST NOTIFICATIONS ───────────────────────────────────── */
 .toast-container {
   position: fixed;
-  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  top: calc(64px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 25000;
@@ -715,6 +722,7 @@ body.has-bottom-nav #app-content {
 
 @media (min-width: 768px) {
   .toast-container {
+    top: auto;
     bottom: 24px;
     left: auto;
     right: 24px;
